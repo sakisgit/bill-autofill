@@ -41,7 +41,7 @@ export const ExtractionSchema = z.object({
   city: z
     .string()
     .describe(
-      "City or area of the supply address, exactly as printed, abbreviations kept (e.g. ΑΓ.ΑΝΑΡΓΥΡΟΙ).",
+      "City or area of the supply address, in the nominative case as it would be written on a form (e.g. ΠΑΤΡΑ, not ΠΑΤΡΩΝ). Abbreviations kept as printed (e.g. ΑΓ.ΑΝΑΡΓΥΡΟΙ).",
     ),
   supplyNumber: z
     .string()
@@ -62,7 +62,7 @@ const SYSTEM_INSTRUCTION = `You extract customer data from Greek electricity bil
 Rules:
 - The bill can show two addresses: the supply address (διεύθυνση παροχής, where the electricity is consumed) and a mailing address (διεύθυνση αποστολής / αλληλογραφίας). Always return the SUPPLY address, its postal code and its city. Use the only address shown if there is just one.
 - The supply number (αριθμός παροχής) is NOT the meter number (αριθμός μετρητή), the account or invoice number (αριθμός λογαριασμού / Α/Α), the contract or customer number (αριθμός σύμβασης / πελάτη) or the payment code (κωδικός ηλεκτρονικής πληρωμής, RF...).
-- Copy values as printed. Do not translate, expand abbreviations, reorder names or reformat numbers.
+- Copy values as printed. Do not translate, expand abbreviations, reorder names or reformat numbers. Only exception: write the city in the nominative case (ΠΑΤΡΑ, not ΠΑΤΡΩΝ).
 - If a value is not on the document or is unreadable, return an empty string. Never guess.
 - If the document is not an electricity bill, set isBill to false and leave every field empty.`;
 

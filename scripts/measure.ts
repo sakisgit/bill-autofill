@@ -4,7 +4,7 @@
 //
 // Τρέχει από τον φάκελο του project, με το κλειδί από το .env.local:
 //   npm run measure                    # λογαριασμοί στον γονικό φάκελο (..)
-//   npm run measure -- --bills ./bills --runs 3
+//   npm run measure -- --bills ./bills --runs 3 --pause 6
 
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -15,6 +15,10 @@ import { costOf, PRICES, USD_PER_EUR, USD_PER_EUR_DATE } from "../lib/pricing";
 const MODELS = [
   { id: "gemini-3.5-flash-lite", role: "Προεπιλογή της εφαρμογής" },
   { id: "gemini-3.6-flash", role: "Σύγκριση: δυνατότερο, με thinking" },
+  {
+    id: "gemini-3.1-flash-lite",
+    role: "Εφεδρικό της εφαρμογής (αν το κύριο δεν απαντά)",
+  },
 ];
 const BILLS_PER_DAY = 1000;
 const DAYS_PER_MONTH = 30;
@@ -25,6 +29,7 @@ function arg(name: string, fallback: string) {
 }
 const billsDir = arg("bills", "..");
 const runs = Number(arg("runs", "3"));
+const pauseMs = Number(arg("pause", "6")) * 1000;
 
 type Expected = Record<
   string,
@@ -108,7 +113,7 @@ async function main() {
           });
           console.log(`FAIL ${(err as Error).message}`);
         }
-        await sleep(2000); // ευγένεια προς τα όρια του δωρεάν κλειδιού
+        await sleep(pauseMs); // το δωρεάν κλειδί έχει όριο κλήσεων ανά λεπτό
       }
     }
 
