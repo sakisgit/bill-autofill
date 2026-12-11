@@ -77,7 +77,8 @@ export function sniffMimeType(bytes: Uint8Array): string | null {
 
 export type ExtractResult = {
   extraction: Extraction;
-  model: string; // αυτό που τελικά απάντησε
+  model: string; // αυτό που ζητήσαμε και τελικά απάντησε
+  modelVersion: string; // αυτό που δηλώνει η Google ότι έτρεξε (μπορεί να δρομολογεί αλλού)
   attempts: number;
   ms: number; // συνολικός χρόνος, μαζί με τις επαναλήψεις
   usage: {
@@ -103,6 +104,7 @@ function callGemini(
   bytes: Uint8Array,
   mimeType: string,
   signal?: AbortSignal,
+  timeoutMs = 15_000,
 ) {
   client ??= new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
   return client.models.generateContent({
@@ -127,7 +129,9 @@ function callGemini(
       responseJsonSchema,
       temperature: 0,
       abortSignal: signal,
-      httpOptions: { timeout: 15_000 }, // ανά προσπάθεια· συνήθως απαντά σε 1–5 δευτ.
+      // Ανά προσπάθεια. Το Flash-Lite απαντά σε 1–5 δευτ.· μοντέλα με thinking
+      // θέλουν περισσότερο (το script μετρήσεων δίνει 60 δευτ.).
+      httpOptions: { timeout: timeoutMs },
     },
   });
 }
@@ -150,7 +154,7 @@ function toExtractError(err: unknown): ExtractError {
 export async function extractBill(
   bytes: Uint8Array,
   mimeType: string,
-  options: { model?: string; signal?: AbortSignal } = {},
+  options: { model?: string; signal?: AbortSignal; timeoutMs?: number } = {},
 ): Promise<ExtractResult> {
   if (!process.env.GEMINI_API_KEY) {
     throw new ExtractError("Λείπει το GEMINI_API_KEY στον server.", 500);
@@ -170,7 +174,13 @@ export async function extractBill(
     model = candidate;
     attempts++;
     try {
-      response = await callGemini(candidate, bytes, mimeType, options.signal);
+      response = await callGemini(
+        candidate,
+        bytes,
+        mimeType,
+        options.signal,
+        options.timeoutMs,
+      );
       break;
     } catch (err) {
       const status = (err as { status?: number }).status;
@@ -199,6 +209,7 @@ export async function extractBill(
   return {
     extraction,
     model,
+    modelVersion: response.modelVersion ?? model,
     attempts,
     ms,
     usage: {
