@@ -17,6 +17,13 @@ export const FIELD_LABELS: Record<keyof BillFields, string> = {
   supplyNumber: "Αριθμός παροχής",
 };
 
+// Σύντομη βοήθεια κάτω από κάθε πεδίο: πού να κοιτάξει ο χρήστης στον λογαριασμό.
+export const FIELD_HINTS: Partial<Record<keyof BillFields, string>> = {
+  fullName: "Του δικαιούχου του λογαριασμού.",
+  address: "Της παροχής (του ακινήτου), όχι της αλληλογραφίας.",
+  city: "Της διεύθυνσης παροχής.",
+};
+
 export const FIELD_ORDER: (keyof BillFields)[] = [
   "fullName",
   "address",

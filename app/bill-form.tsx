@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   type BillFields,
   EMPTY_FIELDS,
+  FIELD_HINTS,
   FIELD_LABELS,
   FIELD_ORDER,
   digitsOnly,
@@ -12,6 +13,8 @@ import {
 
 const ACCEPT = "application/pdf,image/jpeg,image/png";
 const ACCEPTED_TYPES = ACCEPT.split(",");
+// Πεδία με ψηφία: σε monospace γραμματοσειρά συγκρίνονται πιο εύκολα με τον λογαριασμό.
+const MONO_FIELDS: (keyof BillFields)[] = ["postalCode", "supplyNumber"];
 
 type Status = "idle" | "loading" | "done" | "error";
 
@@ -21,6 +24,8 @@ export default function BillForm() {
   const [status, setStatus] = useState<Status>("idle");
   const [error, setError] = useState<string | null>(null);
   const [fields, setFields] = useState<BillFields>(EMPTY_FIELDS);
+  // Οι τιμές όπως τις διάβασε το μοντέλο: για να δείχνουμε τι διόρθωσε ο χρήστης.
+  const [extracted, setExtracted] = useState<BillFields | null>(null);
   const [elapsed, setElapsed] = useState(0);
   const [submitted, setSubmitted] = useState<BillFields | null>(null);
   const [dragOver, setDragOver] = useState(false);
@@ -65,7 +70,9 @@ export default function BillForm() {
       if (!res.ok || !data?.fields) {
         throw new Error(data?.error ?? `Σφάλμα διακομιστή (${res.status}).`);
       }
-      setFields({ ...EMPTY_FIELDS, ...data.fields });
+      const result = { ...EMPTY_FIELDS, ...data.fields };
+      setFields(result);
+      setExtracted(result);
       setStatus("done");
     } catch (e) {
       if (controller.signal.aborted) return;
@@ -84,6 +91,7 @@ export default function BillForm() {
     setFile(f);
     setPreviewUrl(URL.createObjectURL(f));
     setFields(EMPTY_FIELDS);
+    setExtracted(null);
     setSubmitted(null);
     extract(f);
   }
@@ -93,8 +101,14 @@ export default function BillForm() {
     setFile(null);
     setPreviewUrl(null);
     setFields(EMPTY_FIELDS);
+    setExtracted(null);
     setStatus("idle");
     setError(null);
+    setSubmitted(null);
+  }
+
+  function setField(key: keyof BillFields, value: string) {
+    setFields((prev) => ({ ...prev, [key]: value }));
     setSubmitted(null);
   }
 
@@ -117,132 +131,172 @@ export default function BillForm() {
     : 0;
 
   return (
-    <div className="grid gap-6 lg:grid-cols-2">
+    <div className="grid items-start gap-6 lg:grid-cols-5">
       {/* Αριστερά: ο λογαριασμός */}
-      <section className="flex flex-col gap-3">
-        {!file ? (
-          <label
-            onDragOver={(e) => {
-              e.preventDefault();
-              setDragOver(true);
-            }}
-            onDragLeave={() => setDragOver(false)}
-            onDrop={(e) => {
-              e.preventDefault();
-              setDragOver(false);
-              selectFile(e.dataTransfer.files[0]);
-            }}
-            className={`flex h-[70vh] cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed p-6 text-center ${
-              dragOver
-                ? "border-blue-500 bg-blue-50"
-                : "border-zinc-300 bg-zinc-50 hover:border-zinc-400"
-            }`}
-          >
-            <span className="font-medium">Επίλεξε ή σύρε εδώ τον λογαριασμό</span>
-            <span className="text-sm text-zinc-500">PDF, JPG ή PNG</span>
-            <input
-              type="file"
-              accept={ACCEPT}
-              className="sr-only"
-              onChange={(e) => {
-                selectFile(e.target.files?.[0]);
-                e.target.value = "";
-              }}
-            />
-          </label>
-        ) : (
-          <>
-            <div className="flex items-center justify-between gap-2 text-sm">
-              <span className="truncate text-zinc-600" title={file.name}>
+      <section className="overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-sm lg:col-span-3">
+        <div className="flex items-center justify-between gap-2 border-b border-zinc-200 px-4 py-3">
+          <h2 className="font-medium">Λογαριασμός</h2>
+          {file && (
+            <div className="flex min-w-0 items-center gap-3 text-sm">
+              <span className="truncate text-zinc-500" title={file.name}>
                 {file.name}
               </span>
               <button
                 type="button"
                 onClick={reset}
-                className="shrink-0 rounded border border-zinc-300 px-3 py-1 hover:bg-zinc-100"
+                className="shrink-0 rounded-md border border-zinc-300 px-3 py-1 hover:bg-zinc-50"
               >
                 Άλλο αρχείο
               </button>
             </div>
-            {previewUrl &&
-              (file.type === "application/pdf" ? (
-                <iframe
-                  src={previewUrl}
-                  title="Προεπισκόπηση λογαριασμού"
-                  className="h-[70vh] w-full rounded-lg border border-zinc-300"
-                />
-              ) : (
-                <div className="h-[70vh] overflow-auto rounded-lg border border-zinc-300">
-                  {/* eslint-disable-next-line @next/next/no-img-element -- τοπικό blob, όχι εικόνα από server */}
-                  <img src={previewUrl} alt="Προεπισκόπηση λογαριασμού" className="w-full" />
-                </div>
-              ))}
-          </>
-        )}
+          )}
+        </div>
+
+        <div className="h-[calc(100vh-9rem)] min-h-[28rem]">
+          {!file ? (
+            <label
+              onDragOver={(e) => {
+                e.preventDefault();
+                setDragOver(true);
+              }}
+              onDragLeave={() => setDragOver(false)}
+              onDrop={(e) => {
+                e.preventDefault();
+                setDragOver(false);
+                selectFile(e.dataTransfer.files[0]);
+              }}
+              className={`m-4 flex h-[calc(100%-2rem)] cursor-pointer flex-col items-center justify-center gap-3 rounded-lg border-2 border-dashed text-center transition-colors ${
+                dragOver
+                  ? "border-blue-500 bg-blue-50"
+                  : "border-zinc-300 hover:border-zinc-400 hover:bg-zinc-50"
+              }`}
+            >
+              <UploadIcon />
+              <span className="font-medium">
+                Σύρε εδώ τον λογαριασμό ή{" "}
+                <span className="text-blue-600 underline">επίλεξε αρχείο</span>
+              </span>
+              <span className="text-sm text-zinc-500">
+                PDF, JPG ή PNG · σάρωση ή φωτογραφία κινητού
+              </span>
+              <input
+                type="file"
+                accept={ACCEPT}
+                className="sr-only"
+                onChange={(e) => {
+                  selectFile(e.target.files?.[0]);
+                  e.target.value = "";
+                }}
+              />
+            </label>
+          ) : previewUrl && file.type === "application/pdf" ? (
+            <iframe
+              src={previewUrl}
+              title="Προεπισκόπηση λογαριασμού"
+              className="h-full w-full"
+            />
+          ) : previewUrl ? (
+            <div className="h-full overflow-auto bg-zinc-100">
+              {/* eslint-disable-next-line @next/next/no-img-element -- τοπικό blob, όχι εικόνα από server */}
+              <img
+                src={previewUrl}
+                alt="Προεπισκόπηση λογαριασμού"
+                className="mx-auto w-full max-w-3xl"
+              />
+            </div>
+          ) : null}
+        </div>
       </section>
 
       {/* Δεξιά: η φόρμα */}
-      <section>
-        <StatusBanner
-          status={status}
-          error={error}
-          elapsed={elapsed}
-          warningCount={warningCount}
-          onRetry={file ? () => extract(file) : undefined}
-        />
+      <section className="rounded-xl border border-zinc-200 bg-white shadow-sm lg:sticky lg:top-6 lg:col-span-2">
+        <div className="border-b border-zinc-200 px-4 py-3">
+          <h2 className="font-medium">Στοιχεία σύμβασης</h2>
+        </div>
 
-        <form onSubmit={handleSubmit} className="mt-4 flex flex-col gap-4">
-          {FIELD_ORDER.map((key) => {
-            const warning = showWarnings ? fieldWarning(key, fields[key]) : null;
-            return (
-              <div key={key}>
-                <label htmlFor={key} className="mb-1 block text-sm font-medium">
-                  {FIELD_LABELS[key]}
-                </label>
-                <input
-                  id={key}
-                  value={fields[key]}
-                  onChange={(e) => {
-                    setFields({ ...fields, [key]: e.target.value });
-                    setSubmitted(null);
-                  }}
-                  disabled={loading}
-                  required
-                  inputMode={key === "postalCode" ? "numeric" : undefined}
-                  aria-invalid={warning ? true : undefined}
-                  aria-describedby={warning ? `${key}-warning` : undefined}
-                  className={`w-full rounded border px-3 py-2 disabled:bg-zinc-100 ${
-                    warning
-                      ? "border-amber-500 bg-amber-50"
-                      : "border-zinc-300"
-                  }`}
-                />
-                {warning && (
-                  <p id={`${key}-warning`} className="mt-1 text-sm text-amber-700">
-                    ⚠ {warning}
-                  </p>
-                )}
-              </div>
-            );
-          })}
+        <div className="p-4">
+          <StatusBanner
+            status={status}
+            error={error}
+            elapsed={elapsed}
+            warningCount={warningCount}
+            onRetry={file ? () => extract(file) : undefined}
+          />
 
-          <button
-            type="submit"
-            disabled={loading}
-            className="rounded bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-700 disabled:bg-zinc-400"
-          >
-            Υποβολή
-          </button>
-        </form>
+          <form onSubmit={handleSubmit} className={`flex flex-col gap-3 ${status === "idle" ? "" : "mt-4"}`}>
+            {FIELD_ORDER.map((key) => {
+              const warning = showWarnings ? fieldWarning(key, fields[key]) : null;
+              const original = extracted?.[key];
+              const edited =
+                original !== undefined && original !== fields[key];
+              return (
+                <div key={key}>
+                  <div className="mb-1 flex items-baseline justify-between gap-2">
+                    <label htmlFor={key} className="text-sm font-medium">
+                      {FIELD_LABELS[key]}
+                    </label>
+                    {edited && (
+                      <span className="text-xs text-zinc-500">
+                        Διορθώθηκε ·{" "}
+                        <button
+                          type="button"
+                          onClick={() => setField(key, original)}
+                          title={`Αρχική τιμή: ${original || "(κενό)"}`}
+                          className="underline hover:text-zinc-800"
+                        >
+                          επαναφορά
+                        </button>
+                      </span>
+                    )}
+                  </div>
 
-        {submitted && (
-          <div className="mt-4 rounded border border-green-300 bg-green-50 p-4 text-sm">
-            <p className="font-medium text-green-800">✓ Τα στοιχεία υποβλήθηκαν.</p>
-            <pre className="mt-2 overflow-auto text-xs">
-              {JSON.stringify(submitted, null, 2)}
-            </pre>
-          </div>
-        )}
+                  {loading ? (
+                    <div className="h-[42px] animate-pulse rounded-md bg-zinc-100" />
+                  ) : (
+                    <input
+                      id={key}
+                      value={fields[key]}
+                      onChange={(e) => setField(key, e.target.value)}
+                      required
+                      autoComplete="off"
+                      inputMode={key === "postalCode" ? "numeric" : undefined}
+                      aria-invalid={warning ? true : undefined}
+                      aria-describedby={
+                        warning || FIELD_HINTS[key] ? `${key}-help` : undefined
+                      }
+                      className={`w-full rounded-md border px-3 py-2 outline-none focus:ring-2 ${
+                        MONO_FIELDS.includes(key) ? "font-mono tracking-wide" : ""
+                      } ${
+                        warning
+                          ? "border-amber-400 bg-amber-50 focus:ring-amber-200"
+                          : "border-zinc-300 focus:border-blue-500 focus:ring-blue-100"
+                      }`}
+                    />
+                  )}
+
+                  {(warning || FIELD_HINTS[key]) && (
+                    <p
+                      id={`${key}-help`}
+                      className={`mt-1 text-xs ${warning ? "text-amber-700" : "text-zinc-500"}`}
+                    >
+                      {warning ? `⚠ ${warning}` : FIELD_HINTS[key]}
+                    </p>
+                  )}
+                </div>
+              );
+            })}
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="mt-1 rounded-md bg-blue-600 px-4 py-2.5 font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-zinc-300"
+            >
+              Υποβολή
+            </button>
+          </form>
+
+          {submitted && <SubmittedSummary data={submitted} />}
+        </div>
       </section>
     </div>
   );
@@ -261,22 +315,21 @@ function StatusBanner({
   warningCount: number;
   onRetry?: () => void;
 }) {
-  if (status === "idle") {
-    return (
-      <p className="rounded border border-zinc-200 bg-zinc-50 p-3 text-sm text-zinc-600">
-        Ανέβασε έναν λογαριασμό για να συμπληρωθεί η φόρμα. Μπορείς και να τη
-        συμπληρώσεις με το χέρι.
-      </p>
-    );
-  }
+  const base = "rounded-md border px-3 py-2.5 text-sm";
+
+  if (status === "idle") return null;
   if (status === "loading") {
     return (
       <p
         role="status"
-        className="flex items-center gap-2 rounded border border-blue-200 bg-blue-50 p-3 text-sm text-blue-800"
+        className={`${base} flex items-center gap-2 border-blue-200 bg-blue-50 text-blue-800`}
       >
-        <span className="size-4 animate-spin rounded-full border-2 border-blue-300 border-t-blue-700" />
-        Διαβάζω τον λογαριασμό… {elapsed} δευτ. (συνήθως 5–15)
+        <span className="size-4 shrink-0 animate-spin rounded-full border-2 border-blue-300 border-t-blue-700" />
+        <span>
+          Διαβάζω τον λογαριασμό…{" "}
+          <span className="tabular-nums">{elapsed}</span> δευτ.
+          <span className="text-blue-600"> (συνήθως 5–15)</span>
+        </span>
       </p>
     );
   }
@@ -284,14 +337,16 @@ function StatusBanner({
     return (
       <div
         role="alert"
-        className="flex items-center justify-between gap-2 rounded border border-red-300 bg-red-50 p-3 text-sm text-red-800"
+        className={`${base} flex items-center justify-between gap-3 border-red-200 bg-red-50 text-red-800`}
       >
-        <span>{error} Μπορείς να συμπληρώσεις τη φόρμα με το χέρι.</span>
+        <span>
+          {error} Μπορείς να συμπληρώσεις τη φόρμα με το χέρι.
+        </span>
         {onRetry && (
           <button
             type="button"
             onClick={onRetry}
-            className="shrink-0 rounded border border-red-300 px-3 py-1 hover:bg-red-100"
+            className="shrink-0 rounded-md border border-red-300 bg-white px-3 py-1 hover:bg-red-100"
           >
             Ξανά
           </button>
@@ -302,15 +357,52 @@ function StatusBanner({
   return (
     <p
       role="status"
-      className={`rounded border p-3 text-sm ${
+      className={`${base} ${
         warningCount
-          ? "border-amber-300 bg-amber-50 text-amber-800"
-          : "border-green-300 bg-green-50 text-green-800"
+          ? "border-amber-200 bg-amber-50 text-amber-800"
+          : "border-green-200 bg-green-50 text-green-800"
       }`}
     >
       {warningCount
-        ? `Η φόρμα συμπληρώθηκε. ${warningCount === 1 ? "1 πεδίο θέλει" : `${warningCount} πεδία θέλουν`} έλεγχο (⚠). Σύγκρινε με τον λογαριασμό αριστερά.`
-        : "Η φόρμα συμπληρώθηκε. Σύγκρινε με τον λογαριασμό αριστερά πριν την υποβολή."}
+        ? `${warningCount === 1 ? "1 πεδίο θέλει" : `${warningCount} πεδία θέλουν`} έλεγχο (⚠). Σύγκρινε με τον λογαριασμό αριστερά.`
+        : "✓ Η φόρμα συμπληρώθηκε. Σύγκρινε με τον λογαριασμό αριστερά πριν την υποβολή."}
     </p>
+  );
+}
+
+function SubmittedSummary({ data }: { data: BillFields }) {
+  return (
+    <div className="mt-4 rounded-md border border-green-200 bg-green-50 p-3 text-sm">
+      <p className="font-medium text-green-800">✓ Τα στοιχεία υποβλήθηκαν</p>
+      <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+        {FIELD_ORDER.map((key) => (
+          <div key={key} className="contents">
+            <dt className="text-zinc-500">{FIELD_LABELS[key]}</dt>
+            <dd className={MONO_FIELDS.includes(key) ? "font-mono" : ""}>
+              {data[key]}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  );
+}
+
+function UploadIcon() {
+  return (
+    <svg
+      aria-hidden
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.5}
+      className="size-10 text-zinc-400"
+    >
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M12 16V4m0 0-4 4m4-4 4 4M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"
+      />
+    </svg>
   );
 }
