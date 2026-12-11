@@ -204,7 +204,7 @@ export default function BillForm({ logo }: { logo: React.ReactNode }) {
                 </label>
               ) : previewUrl && file.type === "application/pdf" ? (
                 <iframe
-                  src={previewUrl}
+                  src={`${previewUrl}#navpanes=0&view=FitH`}
                   title="Προεπισκόπηση λογαριασμού"
                   className="h-full w-full"
                 />
@@ -228,98 +228,109 @@ export default function BillForm({ logo }: { logo: React.ReactNode }) {
             </div>
 
             <div className="p-4">
-              <StatusBanner
-                status={status}
-                error={error}
-                elapsed={elapsed}
-                warningCount={warningCount}
-                onRetry={file ? () => extract(file) : undefined}
-              />
+              {submitted ? (
+                <SubmittedSummary
+                  data={submitted}
+                  onEdit={() => setSubmitted(null)}
+                  onNew={reset}
+                />
+              ) : (
+                <>
+                  <StatusBanner
+                    status={status}
+                    error={error}
+                    elapsed={elapsed}
+                    warningCount={warningCount}
+                    onRetry={file ? () => extract(file) : undefined}
+                  />
 
-              <form
-                onSubmit={handleSubmit}
-                className={`flex flex-col gap-3 ${status === "idle" ? "" : "mt-4"}`}
-              >
-                {FIELD_ORDER.map((key) => {
-                  const warning = showWarnings
-                    ? fieldWarning(key, fields[key])
-                    : null;
-                  const original = extracted?.[key];
-                  const edited =
-                    original !== undefined && original !== fields[key];
-                  return (
-                    <div key={key}>
-                      <div className="mb-1 flex items-baseline justify-between gap-2">
-                        <label htmlFor={key} className="text-sm font-medium">
-                          {FIELD_LABELS[key]}
-                        </label>
-                        {edited && (
-                          <span className="text-xs text-zinc-500">
-                            Διορθώθηκε ·{" "}
-                            <button
-                              type="button"
-                              onClick={() => setField(key, original)}
-                              title={`Αρχική τιμή: ${original || "(κενό)"}`}
-                              className="underline hover:text-zinc-800"
+                  <form
+                    onSubmit={handleSubmit}
+                    className={`flex flex-col gap-3 ${status === "idle" ? "" : "mt-4"}`}
+                  >
+                    {FIELD_ORDER.map((key) => {
+                      const warning = showWarnings
+                        ? fieldWarning(key, fields[key])
+                        : null;
+                      const original = extracted?.[key];
+                      const edited =
+                        original !== undefined && original !== fields[key];
+                      return (
+                        <div key={key}>
+                          <div className="mb-1 flex items-baseline justify-between gap-2">
+                            <label
+                              htmlFor={key}
+                              className="text-sm font-medium"
                             >
-                              επαναφορά
-                            </button>
-                          </span>
-                        )}
-                      </div>
+                              {FIELD_LABELS[key]}
+                            </label>
+                            {edited && (
+                              <span className="text-xs text-zinc-500">
+                                Διορθώθηκε ·{" "}
+                                <button
+                                  type="button"
+                                  onClick={() => setField(key, original)}
+                                  title={`Αρχική τιμή: ${original || "(κενό)"}`}
+                                  className="underline hover:text-zinc-800"
+                                >
+                                  επαναφορά
+                                </button>
+                              </span>
+                            )}
+                          </div>
 
-                      {loading ? (
-                        <div className="h-[42px] animate-pulse rounded-md bg-zinc-100" />
-                      ) : (
-                        <input
-                          id={key}
-                          value={fields[key]}
-                          onChange={(e) => setField(key, e.target.value)}
-                          required
-                          autoComplete="off"
-                          inputMode={
-                            key === "postalCode" ? "numeric" : undefined
-                          }
-                          aria-invalid={warning ? true : undefined}
-                          aria-describedby={
-                            warning || FIELD_HINTS[key]
-                              ? `${key}-help`
-                              : undefined
-                          }
-                          className={`w-full rounded-md border px-3 py-2 outline-none focus:ring-2 ${
-                            MONO_FIELDS.includes(key)
-                              ? "font-mono tracking-wide"
-                              : ""
-                          } ${
-                            warning
-                              ? "border-amber-400 bg-amber-50 focus:ring-amber-200"
-                              : "border-zinc-300 focus:border-blue-500 focus:ring-blue-100"
-                          }`}
-                        />
-                      )}
+                          {loading ? (
+                            <div className="h-[42px] animate-pulse rounded-md bg-zinc-100" />
+                          ) : (
+                            <input
+                              id={key}
+                              value={fields[key]}
+                              onChange={(e) => setField(key, e.target.value)}
+                              required
+                              autoComplete="off"
+                              inputMode={
+                                key === "postalCode" ? "numeric" : undefined
+                              }
+                              aria-invalid={warning ? true : undefined}
+                              aria-describedby={
+                                warning || FIELD_HINTS[key]
+                                  ? `${key}-help`
+                                  : undefined
+                              }
+                              className={`w-full rounded-md border px-3 py-2 outline-none focus:ring-2 ${
+                                MONO_FIELDS.includes(key)
+                                  ? "font-mono tracking-wide"
+                                  : ""
+                              } ${
+                                warning
+                                  ? "border-amber-400 bg-amber-50 focus:ring-amber-200"
+                                  : "border-zinc-300 focus:border-blue-500 focus:ring-blue-100"
+                              }`}
+                            />
+                          )}
 
-                      {(warning || FIELD_HINTS[key]) && (
-                        <p
-                          id={`${key}-help`}
-                          className={`mt-1 text-xs ${warning ? "text-amber-700" : "text-zinc-500"}`}
-                        >
-                          {warning ? `⚠ ${warning}` : FIELD_HINTS[key]}
-                        </p>
-                      )}
-                    </div>
-                  );
-                })}
+                          {(warning || FIELD_HINTS[key]) && (
+                            <p
+                              id={`${key}-help`}
+                              className={`mt-1 text-xs ${warning ? "text-amber-700" : "text-zinc-500"}`}
+                            >
+                              {warning ? `⚠ ${warning}` : FIELD_HINTS[key]}
+                            </p>
+                          )}
+                        </div>
+                      );
+                    })}
 
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="mt-1 rounded-md bg-blue-600 px-4 py-2.5 font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-zinc-300"
-                >
-                  Υποβολή
-                </button>
-              </form>
-
-              {submitted && <SubmittedSummary data={submitted} />}
+                    <button
+                      type="submit"
+                      disabled={loading}
+                      className="mt-1 rounded-md bg-blue-600 px-4 py-2.5 font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-zinc-300"
+                    >
+                      Υποβολή
+                    </button>
+                  </form>
+                </>
+              )}
             </div>
           </section>
         </div>
@@ -439,20 +450,53 @@ function StatusBanner({
   );
 }
 
-function SubmittedSummary({ data }: { data: BillFields }) {
+function SubmittedSummary({
+  data,
+  onEdit,
+  onNew,
+}: {
+  data: BillFields;
+  onEdit: () => void;
+  onNew: () => void;
+}) {
   return (
-    <div className="mt-4 rounded-md border border-green-200 bg-green-50 p-3 text-sm">
-      <p className="font-medium text-green-800">✓ Τα στοιχεία υποβλήθηκαν</p>
-      <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+    <div role="status">
+      <div className="flex items-center gap-3 rounded-md border border-green-200 bg-green-50 px-3 py-2.5 text-green-800">
+        <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-green-600 text-xs text-white">
+          ✓
+        </span>
+        <span className="font-medium">Τα στοιχεία υποβλήθηκαν</span>
+      </div>
+
+      <dl className="mt-4 divide-y divide-zinc-100 text-sm">
         {FIELD_ORDER.map((key) => (
-          <div key={key} className="contents">
+          <div key={key} className="flex justify-between gap-4 py-2.5">
             <dt className="text-zinc-500">{FIELD_LABELS[key]}</dt>
-            <dd className={MONO_FIELDS.includes(key) ? "font-mono" : ""}>
+            <dd
+              className={`text-right font-medium ${MONO_FIELDS.includes(key) ? "font-mono" : ""}`}
+            >
               {data[key]}
             </dd>
           </div>
         ))}
       </dl>
+
+      <div className="mt-4 flex gap-3">
+        <button
+          type="button"
+          onClick={onEdit}
+          className="flex-1 rounded-md border border-zinc-300 px-4 py-2.5 font-medium hover:bg-zinc-50"
+        >
+          Επεξεργασία
+        </button>
+        <button
+          type="button"
+          onClick={onNew}
+          className="flex-1 rounded-md bg-blue-600 px-4 py-2.5 font-medium text-white hover:bg-blue-700"
+        >
+          Νέος λογαριασμός
+        </button>
+      </div>
     </div>
   );
 }
