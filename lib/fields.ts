@@ -40,10 +40,12 @@ export const EMPTY_FIELDS: BillFields = {
   supplyNumber: "",
 };
 
-// Ο αριθμός παροχής του ΔΕΔΔΗΕ γράφεται διαφορετικά σε κάθε πάροχο
-// (π.χ. "221849307-02 5"), αλλά τα ψηφία του είναι πάντα 12.
-// Θα το επιβεβαιώσουμε και στους 3 λογαριασμούς (Βήμα 4).
-export const SUPPLY_NUMBER_DIGITS = 12;
+// Ο αριθμός παροχής του ΔΕΔΔΗΕ γράφεται διαφορετικά σε κάθε πάροχο:
+//   ΔΕΗ        "1 00527419-03 6"  → 12 ψηφία
+//   nrg        "1-07214837-09"    → 11 ψηφία (χωρίς το τελευταίο ψηφίο)
+//   Protergia  "221849307-02 5"   → 12 ψηφία
+// Δομή: 1 + 8 + 2 ψηφία, και προαιρετικά 1 ακόμα στο τέλος. Άρα 11 ή 12.
+export const SUPPLY_NUMBER_DIGITS = [11, 12];
 
 export function digitsOnly(value: string): string {
   return value.replace(/\D/g, "");
@@ -66,8 +68,8 @@ export function fieldWarning(
       return null;
     case "supplyNumber": {
       const n = digitsOnly(v).length;
-      if (n !== SUPPLY_NUMBER_DIGITS)
-        return `Έχει ${n} ψηφία, ενώ συνήθως έχει ${SUPPLY_NUMBER_DIGITS}. Έλεγξέ τον.`;
+      if (!SUPPLY_NUMBER_DIGITS.includes(n))
+        return `Έχει ${n} ψηφία, ενώ συνήθως έχει 11 ή 12. Έλεγξέ τον.`;
       return null;
     }
     case "address":
