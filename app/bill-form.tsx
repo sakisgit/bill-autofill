@@ -410,7 +410,7 @@ function StatusBanner({
         <span>
           Διαβάζω τον λογαριασμό…{" "}
           <span className="tabular-nums">{elapsed}</span> δευτ.
-          <span className="text-blue-600"> (συνήθως 5–15)</span>
+          <span className="text-blue-600"> (συνήθως 2–5)</span>
         </span>
       </p>
     );

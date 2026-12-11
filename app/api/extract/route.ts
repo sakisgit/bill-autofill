@@ -1,10 +1,17 @@
-// ΠΡΟΣΩΡΙΝΟ STUB: επιστρέφει δοκιμαστικά στοιχεία ώστε να δουλεύει το UI.
-// Στο Βήμα 5 εδώ μπαίνει η κλήση στο Gemini (το κλειδί μένει στον server).
+// Δέχεται τον λογαριασμό, τον στέλνει στο Gemini και επιστρέφει τα 5 πεδία.
+// Το κλειδί μένει εδώ, στον server: ο browser δεν το βλέπει ποτέ.
 
-import type { BillFields } from "@/lib/fields";
+import {
+  ExtractError,
+  extractBill,
+  sniffMimeType,
+  toFields,
+} from "@/lib/extract";
 
-const ALLOWED_TYPES = ["application/pdf", "image/jpeg", "image/png"];
 const MAX_BYTES = 10 * 1024 * 1024; // 10 MB
+
+// Στο Vercel: περιθώριο για αργή απάντηση του μοντέλου.
+export const maxDuration = 60;
 
 export async function POST(request: Request) {
   const formData = await request.formData();
@@ -13,12 +20,6 @@ export async function POST(request: Request) {
   if (!(file instanceof File)) {
     return Response.json({ error: "Δεν στάλθηκε αρχείο." }, { status: 400 });
   }
-  if (!ALLOWED_TYPES.includes(file.type)) {
-    return Response.json(
-      { error: "Δεκτά αρχεία: PDF, JPG, PNG." },
-      { status: 415 },
-    );
-  }
   if (file.size > MAX_BYTES) {
     return Response.json(
       { error: "Το αρχείο είναι μεγαλύτερο από 10 MB." },
@@ -26,16 +27,34 @@ export async function POST(request: Request) {
     );
   }
 
-  // Προσομοίωση του χρόνου που θα κάνει το μοντέλο.
-  await new Promise((resolve) => setTimeout(resolve, 2000));
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const mimeType = sniffMimeType(bytes);
+  if (!mimeType) {
+    return Response.json(
+      { error: "Δεκτά αρχεία: PDF, JPG, PNG." },
+      { status: 415 },
+    );
+  }
 
-  const fields: BillFields = {
-    fullName: "ΔΟΚΙΜΑΣΤΙΚΟΣ ΠΕΛΑΤΗΣ",
-    address: "ΜΑΚΕΔΟΝΙΑΣ 41",
-    postalCode: "55134",
-    city: "ΘΕΣΣΑΛΟΝΙΚΗ",
-    supplyNumber: "221849307-02 5",
-  };
-
-  return Response.json({ fields });
+  try {
+    const result = await extractBill(bytes, mimeType, {
+      signal: request.signal,
+    });
+    if (!result.extraction.isBill) {
+      return Response.json(
+        { error: "Το αρχείο δεν μοιάζει με λογαριασμό ρεύματος." },
+        { status: 422 },
+      );
+    }
+    const { model, attempts, ms, usage } = result;
+    return Response.json({
+      fields: toFields(result.extraction),
+      meta: { model, attempts, ms, ...usage },
+    });
+  } catch (err) {
+    if (err instanceof ExtractError) {
+      return Response.json({ error: err.message }, { status: err.status });
+    }
+    throw err;
+  }
 }
