@@ -1,36 +1,92 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# bill-autofill
 
-## Getting Started
+Ανεβάζεις έναν ελληνικό λογαριασμό ρεύματος (PDF, JPG ή PNG, ακόμη και σάρωση ή φωτογραφία κινητού). Ένα γλωσσικό μοντέλο (Google Gemini από προεπιλογή, ή Anthropic Claude) τον διαβάζει και συμπληρώνει μια φόρμα με 5 πεδία: **ονοματεπώνυμο, διεύθυνση (οδός και αριθμός), ΤΚ, πόλη/περιοχή, αριθμός παροχής**. Ο χρήστης βλέπει τον λογαριασμό δίπλα στη φόρμα, ελέγχει, διορθώνει και υποβάλλει.
 
-First, run the development server:
-
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+```
+browser ──(αρχείο)──▶ POST /api/extract ──▶ Gemini ή Claude (structured output)
+   ▲                        │ έλεγχος αρχείου, retry, fallback, Zod
+   └──── 5 πεδία + ⚠ ◀──────┘
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Εκκίνηση
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Χρειάζεται **Node.js 20.9 ή νεότερο** και ένα κλειδί Gemini API. Το κλειδί είναι δωρεάν από το [Google AI Studio](https://aistudio.google.com/apikey). Για τα μοντέλα Claude χρειάζεται επιπλέον κλειδί από το [Claude Console](https://console.anthropic.com/) (πληρωμένο).
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm install
+echo "GEMINI_API_KEY=το-κλειδί-σου" > .env.local
+npm run dev
+```
 
-## Learn More
+Άνοιξε το http://localhost:3000.
 
-To learn more about Next.js, take a look at the following resources:
+Το `.env.local` αγνοείται από το git. Το κλειδί διαβάζεται **μόνο στον server** και δεν φτάνει ποτέ στον browser.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+### Μεταβλητές περιβάλλοντος
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+| Μεταβλητή | Υποχρεωτική | Προεπιλογή | Τι κάνει |
+|---|---|---|---|
+| `GEMINI_API_KEY` | για Gemini | | Το κλειδί του Gemini API. |
+| `ANTHROPIC_API_KEY` | για Claude | | Το κλειδί του Claude API. |
+| `AI_MODEL` | όχι | `gemini-3.5-flash-lite` | Το κύριο μοντέλο. |
+| `AI_FALLBACK_MODEL` | όχι | `gemini-3.1-flash-lite` | Το μοντέλο που καλείται αν το κύριο δεν απαντά. |
 
-## Deploy on Vercel
+Ο πάροχος βγαίνει από το όνομα του μοντέλου: ό,τι ξεκινά με `claude-` πάει στο Claude, τα υπόλοιπα στο Gemini. Έτσι αλλάζεις μοντέλο, ή και εταιρεία, χωρίς αλλαγή κώδικα, κάτι χρήσιμο γιατί τα μοντέλα αποσύρονται (τα `gemini-2.5-*` δεν δίνονται πια σε νέους χρήστες). Το εφεδρικό μπορεί να είναι άλλης εταιρείας, π.χ. `AI_FALLBACK_MODEL=claude-haiku-5-5`, ώστε μια διακοπή της Google να μη σταματά την εφαρμογή. Αν λείπει το κλειδί του εφεδρικού, η εφαρμογή απλώς δεν το καλεί.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Μετρήσεις (`results.json`)
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+npm run measure                              # οι 10 λογαριασμοί του eval/bills
+npm run measure -- --bills ./φάκελος --runs 3 --pause 6
+npm run measure -- --models gemini-3.6-flash --runs 1   # μόνο ένα μοντέλο· τα άλλα μένουν ως έχουν
+npm run measure -- --models claude-haiku-5-5,claude-sonnet-5-5
+```
+
+Στο [eval/bills/](eval/bills/) υπάρχουν 10 λογαριασμοί, όλοι με πλασματικά στοιχεία. Οι 1–3 είναι της άσκησης. Τρεις λογαριασμοί δεν μου αρκούσαν για να ελέγξω αν η εφαρμογή δουλεύει «σε κάθε λογαριασμό», οπότε **έφτιαξα επιπλέον τους 4–10**: πλασματικούς λογαριασμούς με επίτηδες παγίδες, που περιγράφονται στο `traps` του [eval/expected.json](eval/expected.json): αλληλογραφία σε άλλη πόλη, δικαιούχος άλλος από τον παραλήπτη, σφραγίδα και χειρόγραφα, γυρισμένη ή θολή φωτογραφία, διεύθυνση χωρίς αριθμό, screenshot κινητού με άλλες παροχές. Το script ([scripts/measure.ts](scripts/measure.ts)) τρέχει κάθε λογαριασμό σε κάθε μοντέλο 3 φορές. Χρησιμοποιεί **την ίδια συνάρτηση με την εφαρμογή** ([lib/extract.ts](lib/extract.ts)). Για κάθε κλήση γράφει στο [results.json](results.json):
+
+- χρόνο απόκρισης,
+- input και output tokens,
+- κόστος σε €, μαζί με τον υπολογισμό ως κείμενο,
+- τα πεδία που βρήκε και ποια είναι σωστά σε σχέση με το [eval/expected.json](eval/expected.json).
+
+Στην αρχή του αρχείου υπάρχει και σύνοψη ανά μοντέλο.
+
+**Κόστος** = input tokens × τιμή input / 1M + output tokens × τιμή output / 1M (σε USD), ÷ 1,0855 (ισοτιμία ΕΚΤ 10/12/2026) για €. Τα output tokens περιλαμβάνουν και τα thinking tokens, που χρεώνονται ως output. Οι τιμές είναι από τους επίσημους τιμοκαταλόγους του [Gemini](https://ai.google.dev/gemini-api/docs/pricing) (Standard, πληρωμένο tier) και του [Claude](https://platform.claude.com/docs/en/about-claude/pricing) και βρίσκονται, με την πηγή τους, στο [lib/pricing.ts](lib/pricing.ts). Με το δωρεάν κλειδί Gemini το πραγματικό κόστος ήταν 0 €.
+
+Παράδειγμα (λογαριασμός ΔΕΗ, Flash-Lite): `1337 × $0.30/1M + 95 × $2.50/1M = $0.000639 ÷ 1.0855 = €0.000588`
+
+<!-- RESULTS -->
+
+**Διόρθωση στις σωστές απαντήσεις (11/12/2026).** Στον λογαριασμό 3 δεχόμουν αρχικά ως πόλη και το «ΚΑΛΑΜΑΡΙΑ». Αυτή όμως είναι η πόλη της **αλληλογραφίας**, ενώ η διεύθυνση παροχής γράφει «ΘΕΣΣΑΛΟΝΙΚΗΣ». Το αφαίρεσα και ξαναβαθμολόγησα τις ίδιες απαντήσεις χωρίς νέες κλήσεις (σημείωση `rescored` στο `results.json` και στο `eval/baseline.json`). Η ακρίβεια του Flash-Lite στην πρώτη μέτρηση έπεσε από 40/40 σε 37/40, ίση με του 3.6 Flash. Δείχνει μια πραγματική αδυναμία: πήρε την πόλη από το μπλοκ του παραλήπτη.
+
+## Πώς δουλεύει
+
+| Αρχείο | Ρόλος |
+|---|---|
+| [app/bill-form.tsx](app/bill-form.tsx) | Η φόρμα: ανέβασμα με σύρσιμο ή επιλογή, προεπισκόπηση δίπλα στη φόρμα, διόρθωση, υποβολή. |
+| [app/api/extract/route.ts](app/api/extract/route.ts) | Το endpoint: όριο 4 MB, έλεγχος του πραγματικού τύπου αρχείου, μετατροπή σφαλμάτων σε φιλικά μηνύματα. |
+| [lib/upload.ts](lib/upload.ts) | Σμίκρυνση φωτογραφιών στον browser πριν το ανέβασμα και το κοινό όριο μεγέθους. |
+| [lib/extract.ts](lib/extract.ts) | Κλήση στο Gemini ή στο Claude: οδηγίες, σχήμα απάντησης, retry, fallback, μέτρηση χρόνου και tokens. |
+| [lib/fields.ts](lib/fields.ts) | Τα πεδία, οι έλεγχοί τους (⚠) και η κανονικοποίηση. |
+| [lib/pricing.ts](lib/pricing.ts) | Τιμές μοντέλων και υπολογισμός κόστους. |
+| [eval/expected.json](eval/expected.json) | Οι σωστές τιμές για κάθε λογαριασμό (ground truth) και η παγίδα του. |
+| [eval/bills/](eval/bills/) | 10 λογαριασμοί με πλασματικά στοιχεία: οι 3 της άσκησης και 7 δύσκολοι που έφτιαξα για επιπλέον έλεγχο. |
+| [eval/baseline.json](eval/baseline.json) | Η πρώτη μέτρηση, πριν τον κανόνα «πόλη σε ονομαστική», για σύγκριση. |
+
+### Βασικές επιλογές
+
+- **Ο άνθρωπος αποφασίζει.** Το AI συμπληρώνει και ο χρήστης ελέγχει με τον λογαριασμό δίπλα. Τα πεδία που δεν περνούν τους ελέγχους παίρνουν ⚠, χωρίς να μπλοκάρουν την υποβολή. Ένα πεδίο που άλλαξε ο χρήστης δείχνει «Διορθώθηκε · επαναφορά». Αν αποτύχει το AI, η φόρμα συμπληρώνεται με το χέρι.
+- **Structured output και Zod, με ένα σχήμα.** Το ίδιο σχήμα Zod γίνεται JSON Schema για το Gemini και για το Claude και ελέγχει την απάντηση πριν φτάσει στη φόρμα.
+- **Η διεύθυνση είναι της παροχής, όχι της αλληλογραφίας.** Στον λογαριασμό της nrg η αλληλογραφία πάει στη Σμύρνης 14 και η παροχή είναι στη Σμύρνης 22. Οι οδηγίες το λένε ρητά. Λένε επίσης ποιοι αριθμοί **δεν** είναι ο αριθμός παροχής: ο αριθμός μετρητή, ο αριθμός λογαριασμού, ο αριθμός σύμβασης και ο κωδικός πληρωμής RF.
+- **Κενό αντί για μαντεψιά.** Ό,τι δεν φαίνεται μένει κενό και επισημαίνεται. Οι τιμές αντιγράφονται όπως είναι τυπωμένες. Η μόνη εξαίρεση είναι η πόλη, που γράφεται σε ονομαστική.
+- **Οι έλεγχοι είναι γενικοί, όχι ανά πάροχο:** ΤΚ με 5 ψηφία, αριθμός παροχής με 11 ή 12 ψηφία (ΔΕΗ και Protergia έχουν 12, η nrg 11), διεύθυνση με αριθμό. Κατά την υποβολή, ο ΤΚ και ο αριθμός παροχής κρατούν μόνο ψηφία.
+- **Ο τύπος του αρχείου ελέγχεται από τα πρώτα bytes** του, όχι από αυτό που δηλώνει ο browser. Αν το αρχείο δεν είναι λογαριασμός ρεύματος, η απάντηση είναι σφάλμα αντί για ψεύτικα στοιχεία.
+- **Retry και fallback.** Στις δοκιμές μας το Gemini έδινε συχνά 503 (υπερφόρτωση). Η εφαρμογή κάνει δύο προσπάθειες στο κύριο μοντέλο και μία στο εφεδρικό, με όριο 15 δευτ. ανά προσπάθεια.
+- **Οι φωτογραφίες μικραίνουν στον browser.** Το Vercel δέχεται αιτήματα έως ~4,5 MB, ενώ μια φωτογραφία κινητού συχνά τα ξεπερνά. Η μεγάλη πλευρά πάει στα 2.400 px (JPEG 85%), που κρατά το κείμενο ευανάγνωστο, και ο προσανατολισμός διορθώνεται από τα EXIF. Τα PDF έχουν όριο 4 MB.
+- **Δεν αποθηκεύεται τίποτα.** Το αρχείο υπάρχει μόνο όσο διαρκεί το αίτημα.
+
+## Περιορισμοί
+
+- **10 λογαριασμοί στις μετρήσεις, όλοι πλασματικοί.** Αρκούν για να φανούν οι μεγάλες διαφορές και οι αδυναμίες, όχι για στατιστικά συμπεράσματα. Το επόμενο βήμα είναι 50–100 πραγματικοί λογαριασμοί από τους πραγματικούς παρόχους στο `expected.json`, και μετά ξανά `npm run measure`.
+- **Το δωρεάν κλειδί έχει χαμηλά όρια** (429) και η Google μπορεί να χρησιμοποιεί τα δεδομένα για να βελτιώνει τα προϊόντα της. Σε πραγματική λειτουργία, με προσωπικά δεδομένα, χρειάζεται πληρωμένο tier.
+- **Η υποβολή δεν στέλνει πουθενά τα στοιχεία.** Δείχνει μόνο τα τελικά, κανονικοποιημένα στοιχεία. Η σύνδεση με CRM ή σύστημα συμβάσεων είναι εκτός άσκησης.

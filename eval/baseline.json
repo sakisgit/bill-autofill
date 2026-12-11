@@ -23,8 +23,12 @@
       "summary": {
         "calls": 9,
         "failed": 1,
-        "accuracy": "40/40 πεδία",
-        "wrongFields": [],
+        "accuracy": "37/40 πεδία",
+        "wrongFields": [
+          "logariasmos_3.pdf #1 city: «ΚΑΛΑΜΑΡΙΑ»",
+          "logariasmos_3.pdf #2 city: «ΚΑΛΑΜΑΡΙΑ»",
+          "logariasmos_3.pdf #3 city: «ΚΑΛΑΜΑΡΙΑ»"
+        ],
         "responseTimeMs": {
           "avg": 2734,
           "min": 1231,
@@ -206,10 +210,10 @@
             "fullName": true,
             "address": true,
             "postalCode": true,
-            "city": true,
+            "city": false,
             "supplyNumber": true
           },
-          "score": "5/5"
+          "score": "4/5"
         },
         {
           "file": "logariasmos_3.pdf",
@@ -234,10 +238,10 @@
             "fullName": true,
             "address": true,
             "postalCode": true,
-            "city": true,
+            "city": false,
             "supplyNumber": true
           },
-          "score": "5/5"
+          "score": "4/5"
         },
         {
           "file": "logariasmos_3.pdf",
@@ -262,10 +266,10 @@
             "fullName": true,
             "address": true,
             "postalCode": true,
-            "city": true,
+            "city": false,
             "supplyNumber": true
           },
-          "score": "5/5"
+          "score": "4/5"
         }
       ]
     },
@@ -530,5 +534,6 @@
         }
       ]
     }
-  }
+  },
+  "rescored": "Οι βαθμολογίες ξαναϋπολογίστηκαν στις 11/12/2026 με τις διορθωμένες σωστές τιμές (λογαριασμός 3: η πόλη της παροχής είναι ΘΕΣΣΑΛΟΝΙΚΗ, όχι ΚΑΛΑΜΑΡΙΑ). Οι απαντήσεις των μοντέλων, οι χρόνοι και τα tokens είναι οι αρχικοί· δεν έγιναν νέες κλήσεις."
 }

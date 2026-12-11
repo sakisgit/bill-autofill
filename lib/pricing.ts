@@ -1,9 +1,11 @@
-// Τιμές Gemini API (Standard / πληρωμένο tier) σε USD ανά 1M tokens.
-// Πηγή: https://ai.google.dev/gemini-api/docs/pricing (ελέγχθηκε 11/12/2026).
-// Τα thinking tokens χρεώνονται ως output. Τα PDF/εικόνες χρεώνονται όπως το
-// κείμενο στα μοντέλα αυτά (μία τιμή εισόδου για text / image / video).
-// Στο δωρεάν tier οι κλήσεις κοστίζουν 0 €: τα νούμερα εδώ είναι το κόστος
-// σε πραγματική λειτουργία, με πληρωμένο κλειδί.
+// Τιμές σε USD ανά 1M tokens, ελέγχθηκαν 11/12/2026.
+// Gemini (Standard / πληρωμένο tier): https://ai.google.dev/gemini-api/docs/pricing
+//   Τα thinking tokens χρεώνονται ως output. Τα PDF/εικόνες χρεώνονται όπως το
+//   κείμενο (μία τιμή εισόδου για text / image / video). Στο δωρεάν tier οι
+//   κλήσεις κοστίζουν 0 €: τα νούμερα εδώ είναι το κόστος με πληρωμένο κλειδί.
+// Claude: https://platform.claude.com/docs/en/about-claude/pricing
+//   Τα PDF/εικόνες μετράνε ως input tokens (το usage τα δίνει ήδη μετρημένα).
+//   Τα output_tokens περιλαμβάνουν το thinking.
 
 export type ModelPrice = {
   inputPerM: number;
@@ -20,6 +22,12 @@ export const PRICES: Record<string, ModelPrice> = {
   },
   "gemini-3.6-flash@2027": { inputPerM: 1.5, outputPerM: 7.5 },
   "gemini-3.1-flash-lite": { inputPerM: 0.25, outputPerM: 1.5 },
+  "claude-haiku-5-5": {
+    inputPerM: 0.1,
+    outputPerM: 0.5,
+    note: "Για prompts έως 100.000 tokens (εδώ ~2–5 χιλ.). Πάνω από αυτό: $0.50 / $2.50.",
+  },
+  "claude-sonnet-5-5": { inputPerM: 2, outputPerM: 10 },
 };
 
 // Ισοτιμία αναφοράς ΕΚΤ, 10/12/2026: 1 EUR = 1.0855 USD.

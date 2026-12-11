@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-11T13:44:32.866Z",
+  "generatedAt": "2026-12-11T14:49:57.551Z",
   "method": {
     "bills": [
       "logariasmos_1.pdf",
@@ -23,25 +23,29 @@
       "summary": {
         "calls": 9,
         "failed": 0,
-        "accuracy": "45/45 πεδία",
-        "wrongFields": [],
+        "accuracy": "42/45 πεδία",
+        "wrongFields": [
+          "logariasmos_3.pdf #1 city: «ΚΑΛΑΜΑΡΙΑ»",
+          "logariasmos_3.pdf #2 city: «ΚΑΛΑΜΑΡΙΑ»",
+          "logariasmos_3.pdf #3 city: «ΚΑΛΑΜΑΡΙΑ»"
+        ],
         "responseTimeMs": {
-          "avg": 2003,
-          "min": 1017,
-          "max": 4278
+          "avg": 2395,
+          "min": 1281,
+          "max": 4855
         },
         "avgInputTokens": 1537,
         "avgOutputTokens": 100,
         "avgThinkingTokens": 0,
-        "avgCostPerBillEur": 0.0006557,
-        "monthlyCostEur_1000billsPerDay": 19.67
+        "avgCostPerBillEur": 0.0006559,
+        "monthlyCostEur_1000billsPerDay": 19.68
       },
       "results": [
         {
           "file": "logariasmos_1.pdf",
           "run": 1,
           "ok": true,
-          "responseTimeMs": 1210,
+          "responseTimeMs": 1611,
           "attempts": 1,
           "modelVersion": "gemini-3.5-flash-lite",
           "inputTokens": 1360,
@@ -69,7 +73,7 @@
           "file": "logariasmos_1.pdf",
           "run": 2,
           "ok": true,
-          "responseTimeMs": 1112,
+          "responseTimeMs": 2560,
           "attempts": 1,
           "modelVersion": "gemini-3.5-flash-lite",
           "inputTokens": 1360,
@@ -97,18 +101,18 @@
           "file": "logariasmos_1.pdf",
           "run": 3,
           "ok": true,
-          "responseTimeMs": 1811,
+          "responseTimeMs": 1281,
           "attempts": 1,
           "modelVersion": "gemini-3.5-flash-lite",
           "inputTokens": 1360,
-          "outputTokens": 94,
+          "outputTokens": 95,
           "thinkingTokens": 0,
-          "costEur": 0.0005924,
-          "costCalculation": "1360 × $0.3/1M + 94 × $2.5/1M = $0.000643 ÷ 1.0855 = €0.000592",
+          "costEur": 0.0005947,
+          "costCalculation": "1360 × $0.3/1M + 95 × $2.5/1M = $0.000646 ÷ 1.0855 = €0.000595",
           "fields": {
             "fullName": "ΠΑΠΑΔΑΚΗΣ ΝΙΚΟΛΑΟΣ",
             "address": "ΛΕΥΚΑΔΟΣ 27",
-            "postalCode": "11362",
+            "postalCode": "113 62",
             "city": "ΑΘΗΝΑ",
             "supplyNumber": "1 00527419-03 6"
           },
@@ -125,7 +129,7 @@
           "file": "logariasmos_2.pdf",
           "run": 1,
           "ok": true,
-          "responseTimeMs": 1270,
+          "responseTimeMs": 1623,
           "attempts": 1,
           "modelVersion": "gemini-3.5-flash-lite",
           "inputTokens": 1360,
@@ -153,7 +157,7 @@
           "file": "logariasmos_2.pdf",
           "run": 2,
           "ok": true,
-          "responseTimeMs": 3289,
+          "responseTimeMs": 1729,
           "attempts": 1,
           "modelVersion": "gemini-3.5-flash-lite",
           "inputTokens": 1360,
@@ -181,7 +185,7 @@
           "file": "logariasmos_2.pdf",
           "run": 3,
           "ok": true,
-          "responseTimeMs": 1017,
+          "responseTimeMs": 2088,
           "attempts": 1,
           "modelVersion": "gemini-3.5-flash-lite",
           "inputTokens": 1360,
@@ -209,7 +213,7 @@
           "file": "logariasmos_3.pdf",
           "run": 1,
           "ok": true,
-          "responseTimeMs": 2653,
+          "responseTimeMs": 1672,
           "attempts": 1,
           "modelVersion": "gemini-3.5-flash-lite",
           "inputTokens": 1892,
@@ -228,16 +232,16 @@
             "fullName": true,
             "address": true,
             "postalCode": true,
-            "city": true,
+            "city": false,
             "supplyNumber": true
           },
-          "score": "5/5"
+          "score": "4/5"
         },
         {
           "file": "logariasmos_3.pdf",
           "run": 2,
           "ok": true,
-          "responseTimeMs": 1389,
+          "responseTimeMs": 4135,
           "attempts": 1,
           "modelVersion": "gemini-3.5-flash-lite",
           "inputTokens": 1892,
@@ -256,17 +260,17 @@
             "fullName": true,
             "address": true,
             "postalCode": true,
-            "city": true,
+            "city": false,
             "supplyNumber": true
           },
-          "score": "5/5"
+          "score": "4/5"
         },
         {
           "file": "logariasmos_3.pdf",
           "run": 3,
           "ok": true,
-          "responseTimeMs": 4278,
-          "attempts": 2,
+          "responseTimeMs": 4855,
+          "attempts": 1,
           "modelVersion": "gemini-3.5-flash-lite",
           "inputTokens": 1892,
           "outputTokens": 109,
@@ -284,10 +288,10 @@
             "fullName": true,
             "address": true,
             "postalCode": true,
-            "city": true,
+            "city": false,
             "supplyNumber": true
           },
-          "score": "5/5"
+          "score": "4/5"
         }
       ]
     },
@@ -300,167 +304,45 @@
       },
       "summary": {
         "calls": 9,
-        "failed": 4,
-        "accuracy": "25/25 πεδία",
-        "wrongFields": [],
-        "responseTimeMs": {
-          "avg": 54701,
-          "min": 26614,
-          "max": 90635
-        },
-        "avgInputTokens": 1360,
-        "avgOutputTokens": 664,
-        "avgThinkingTokens": 593,
-        "avgCostPerBillEur": 0.0032342,
-        "monthlyCostEur_1000billsPerDay": 97.03,
-        "monthlyCostEur_1000billsPerDay_from2027": 194.05
+        "failed": 9,
+        "note": "Όριο δωρεάν κλειδιού: 20 κλήσεις/ημέρα ανά μοντέλο (GenerateRequestsPerDayPerProjectPerModel-FreeTier). Θα ξαναμετρηθεί με: npm run measure -- --models gemini-3.6-flash"
       },
       "results": [
         {
           "file": "logariasmos_1.pdf",
           "run": 1,
           "ok": false,
-          "error": "Το AI άργησε να απαντήσει. Δοκίμασε ξανά."
+          "error": "Το όριο κλήσεων του Gemini εξαντλήθηκε. Δοκίμασε σε λίγο."
         },
         {
           "file": "logariasmos_1.pdf",
           "run": 2,
-          "ok": true,
-          "responseTimeMs": 29002,
-          "attempts": 1,
-          "modelVersion": "gemini-3.6-flash",
-          "inputTokens": 1360,
-          "outputTokens": 464,
-          "thinkingTokens": 394,
-          "costEur": 0.0025426,
-          "costCalculation": "1360 × $0.75/1M + 464 × $3.75/1M = $0.002760 ÷ 1.0855 = €0.002543",
-          "fields": {
-            "fullName": "ΠΑΠΑΔΑΚΗΣ ΝΙΚΟΛΑΟΣ",
-            "address": "ΛΕΥΚΑΔΟΣ 27",
-            "postalCode": "113 62",
-            "city": "ΑΘΗΝΑ",
-            "supplyNumber": "1 00527419-03 6"
-          },
-          "correct": {
-            "fullName": true,
-            "address": true,
-            "postalCode": true,
-            "city": true,
-            "supplyNumber": true
-          },
-          "score": "5/5"
+          "ok": false,
+          "error": "Το όριο κλήσεων του Gemini εξαντλήθηκε. Δοκίμασε σε λίγο."
         },
         {
           "file": "logariasmos_1.pdf",
           "run": 3,
-          "ok": true,
-          "responseTimeMs": 90635,
-          "attempts": 2,
-          "modelVersion": "gemini-3.6-flash",
-          "inputTokens": 1360,
-          "outputTokens": 394,
-          "thinkingTokens": 324,
-          "costEur": 0.0023008,
-          "costCalculation": "1360 × $0.75/1M + 394 × $3.75/1M = $0.002498 ÷ 1.0855 = €0.002301",
-          "fields": {
-            "fullName": "ΠΑΠΑΔΑΚΗΣ ΝΙΚΟΛΑΟΣ",
-            "address": "ΛΕΥΚΑΔΟΣ 27",
-            "postalCode": "113 62",
-            "city": "ΑΘΗΝΑ",
-            "supplyNumber": "1 00527419-03 6"
-          },
-          "correct": {
-            "fullName": true,
-            "address": true,
-            "postalCode": true,
-            "city": true,
-            "supplyNumber": true
-          },
-          "score": "5/5"
+          "ok": false,
+          "error": "Το όριο κλήσεων του Gemini εξαντλήθηκε. Δοκίμασε σε λίγο."
         },
         {
           "file": "logariasmos_2.pdf",
           "run": 1,
-          "ok": true,
-          "responseTimeMs": 85506,
-          "attempts": 2,
-          "modelVersion": "gemini-3.6-flash",
-          "inputTokens": 1360,
-          "outputTokens": 755,
-          "thinkingTokens": 683,
-          "costEur": 0.0035479,
-          "costCalculation": "1360 × $0.75/1M + 755 × $3.75/1M = $0.003851 ÷ 1.0855 = €0.003548",
-          "fields": {
-            "fullName": "ΚΑΡΑΓΙΑΝΝΗ ΜΑΡΙΑ",
-            "address": "ΣΜΥΡΝΗΣ 22",
-            "postalCode": "13561",
-            "city": "ΑΓ.ΑΝΑΡΓΥΡΟΙ",
-            "supplyNumber": "1-07214837-09"
-          },
-          "correct": {
-            "fullName": true,
-            "address": true,
-            "postalCode": true,
-            "city": true,
-            "supplyNumber": true
-          },
-          "score": "5/5"
+          "ok": false,
+          "error": "Το όριο κλήσεων του Gemini εξαντλήθηκε. Δοκίμασε σε λίγο."
         },
         {
           "file": "logariasmos_2.pdf",
           "run": 2,
-          "ok": true,
-          "responseTimeMs": 41749,
-          "attempts": 1,
-          "modelVersion": "gemini-3.6-flash",
-          "inputTokens": 1360,
-          "outputTokens": 917,
-          "thinkingTokens": 845,
-          "costEur": 0.0041076,
-          "costCalculation": "1360 × $0.75/1M + 917 × $3.75/1M = $0.004459 ÷ 1.0855 = €0.004108",
-          "fields": {
-            "fullName": "ΚΑΡΑΓΙΑΝΝΗ ΜΑΡΙΑ",
-            "address": "ΣΜΥΡΝΗΣ 22",
-            "postalCode": "13561",
-            "city": "ΑΓ.ΑΝΑΡΓΥΡΟΙ",
-            "supplyNumber": "1-07214837-09"
-          },
-          "correct": {
-            "fullName": true,
-            "address": true,
-            "postalCode": true,
-            "city": true,
-            "supplyNumber": true
-          },
-          "score": "5/5"
+          "ok": false,
+          "error": "Το όριο κλήσεων του Gemini εξαντλήθηκε. Δοκίμασε σε λίγο."
         },
         {
           "file": "logariasmos_2.pdf",
           "run": 3,
-          "ok": true,
-          "responseTimeMs": 26614,
-          "attempts": 1,
-          "modelVersion": "gemini-3.6-flash",
-          "inputTokens": 1360,
-          "outputTokens": 791,
-          "thinkingTokens": 719,
-          "costEur": 0.0036723,
-          "costCalculation": "1360 × $0.75/1M + 791 × $3.75/1M = $0.003986 ÷ 1.0855 = €0.003672",
-          "fields": {
-            "fullName": "ΚΑΡΑΓΙΑΝΝΗ ΜΑΡΙΑ",
-            "address": "ΣΜΥΡΝΗΣ 22",
-            "postalCode": "13561",
-            "city": "ΑΓ.ΑΝΑΡΓΥΡΟΙ",
-            "supplyNumber": "1-07214837-09"
-          },
-          "correct": {
-            "fullName": true,
-            "address": true,
-            "postalCode": true,
-            "city": true,
-            "supplyNumber": true
-          },
-          "score": "5/5"
+          "ok": false,
+          "error": "Το όριο κλήσεων του Gemini εξαντλήθηκε. Δοκίμασε σε λίγο."
         },
         {
           "file": "logariasmos_3.pdf",
@@ -491,12 +373,16 @@
       "summary": {
         "calls": 9,
         "failed": 0,
-        "accuracy": "45/45 πεδία",
-        "wrongFields": [],
+        "accuracy": "42/45 πεδία",
+        "wrongFields": [
+          "logariasmos_3.pdf #1 city: «ΚΑΛΑΜΑΡΙΑ»",
+          "logariasmos_3.pdf #2 city: «ΚΑΛΑΜΑΡΙΑ»",
+          "logariasmos_3.pdf #3 city: «ΚΑΛΑΜΑΡΙΑ»"
+        ],
         "responseTimeMs": {
-          "avg": 5712,
-          "min": 1072,
-          "max": 40182
+          "avg": 4122,
+          "min": 1282,
+          "max": 6045
         },
         "avgInputTokens": 1537,
         "avgOutputTokens": 100,
@@ -509,7 +395,7 @@
           "file": "logariasmos_1.pdf",
           "run": 1,
           "ok": true,
-          "responseTimeMs": 1484,
+          "responseTimeMs": 6045,
           "attempts": 1,
           "modelVersion": "gemini-3.1-flash-lite",
           "inputTokens": 1360,
@@ -537,7 +423,7 @@
           "file": "logariasmos_1.pdf",
           "run": 2,
           "ok": true,
-          "responseTimeMs": 1169,
+          "responseTimeMs": 5249,
           "attempts": 1,
           "modelVersion": "gemini-3.1-flash-lite",
           "inputTokens": 1360,
@@ -565,7 +451,7 @@
           "file": "logariasmos_1.pdf",
           "run": 3,
           "ok": true,
-          "responseTimeMs": 1478,
+          "responseTimeMs": 1282,
           "attempts": 1,
           "modelVersion": "gemini-3.1-flash-lite",
           "inputTokens": 1360,
@@ -593,7 +479,7 @@
           "file": "logariasmos_2.pdf",
           "run": 1,
           "ok": true,
-          "responseTimeMs": 1072,
+          "responseTimeMs": 4825,
           "attempts": 1,
           "modelVersion": "gemini-3.1-flash-lite",
           "inputTokens": 1360,
@@ -621,7 +507,7 @@
           "file": "logariasmos_2.pdf",
           "run": 2,
           "ok": true,
-          "responseTimeMs": 1271,
+          "responseTimeMs": 3485,
           "attempts": 1,
           "modelVersion": "gemini-3.1-flash-lite",
           "inputTokens": 1360,
@@ -649,7 +535,7 @@
           "file": "logariasmos_2.pdf",
           "run": 3,
           "ok": true,
-          "responseTimeMs": 2000,
+          "responseTimeMs": 4150,
           "attempts": 1,
           "modelVersion": "gemini-3.1-flash-lite",
           "inputTokens": 1360,
@@ -677,7 +563,7 @@
           "file": "logariasmos_3.pdf",
           "run": 1,
           "ok": true,
-          "responseTimeMs": 40182,
+          "responseTimeMs": 5861,
           "attempts": 1,
           "modelVersion": "gemini-3.1-flash-lite",
           "inputTokens": 1892,
@@ -696,16 +582,16 @@
             "fullName": true,
             "address": true,
             "postalCode": true,
-            "city": true,
+            "city": false,
             "supplyNumber": true
           },
-          "score": "5/5"
+          "score": "4/5"
         },
         {
           "file": "logariasmos_3.pdf",
           "run": 2,
           "ok": true,
-          "responseTimeMs": 1578,
+          "responseTimeMs": 3471,
           "attempts": 1,
           "modelVersion": "gemini-3.1-flash-lite",
           "inputTokens": 1892,
@@ -724,16 +610,16 @@
             "fullName": true,
             "address": true,
             "postalCode": true,
-            "city": true,
+            "city": false,
             "supplyNumber": true
           },
-          "score": "5/5"
+          "score": "4/5"
         },
         {
           "file": "logariasmos_3.pdf",
           "run": 3,
           "ok": true,
-          "responseTimeMs": 1173,
+          "responseTimeMs": 2728,
           "attempts": 1,
           "modelVersion": "gemini-3.1-flash-lite",
           "inputTokens": 1892,
@@ -752,12 +638,13 @@
             "fullName": true,
             "address": true,
             "postalCode": true,
-            "city": true,
+            "city": false,
             "supplyNumber": true
           },
-          "score": "5/5"
+          "score": "4/5"
         }
       ]
     }
-  }
+  },
+  "rescored": "Οι βαθμολογίες ξαναϋπολογίστηκαν στις 11/12/2026 με τις διορθωμένες σωστές τιμές (λογαριασμός 3: η πόλη της παροχής είναι ΘΕΣΣΑΛΟΝΙΚΗ, όχι ΚΑΛΑΜΑΡΙΑ). Οι απαντήσεις των μοντέλων, οι χρόνοι και τα tokens είναι οι αρχικοί· δεν έγιναν νέες κλήσεις."
 }

@@ -10,6 +10,7 @@ import {
   digitsOnly,
   fieldWarning,
 } from "@/lib/fields";
+import { MAX_UPLOAD_BYTES, MAX_UPLOAD_LABEL, shrinkImage } from "@/lib/upload";
 
 const ACCEPT = "application/pdf,image/jpeg,image/png";
 const ACCEPTED_TYPES = ACCEPT.split(",");
@@ -59,8 +60,19 @@ export default function BillForm({ logo }: { logo: React.ReactNode }) {
     setElapsed(0);
 
     try {
+      // Φωτογραφίες: σμίκρυνση στον browser (όριο Vercel ~4,5 MB). Αν αποτύχει,
+      // στέλνουμε το αρχικό και αποφασίζει το όριο από κάτω.
+      const upload = await shrinkImage(f).catch(() => f);
+      if (upload.size > MAX_UPLOAD_BYTES) {
+        throw new Error(
+          `Το αρχείο είναι μεγαλύτερο από ${MAX_UPLOAD_LABEL}.` +
+            (f.type === "application/pdf"
+              ? " Δοκίμασε φωτογραφία ή σάρωση της πρώτης σελίδας."
+              : ""),
+        );
+      }
       const body = new FormData();
-      body.append("file", f);
+      body.append("file", upload);
       const res = await fetch("/api/extract", {
         method: "POST",
         body,

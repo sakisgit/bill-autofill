@@ -7,8 +7,7 @@ import {
   sniffMimeType,
   toFields,
 } from "@/lib/extract";
-
-const MAX_BYTES = 10 * 1024 * 1024; // 10 MB
+import { MAX_UPLOAD_BYTES, MAX_UPLOAD_LABEL } from "@/lib/upload";
 
 // Στο Vercel: περιθώριο για αργή απάντηση του μοντέλου.
 export const maxDuration = 60;
@@ -20,9 +19,9 @@ export async function POST(request: Request) {
   if (!(file instanceof File)) {
     return Response.json({ error: "Δεν στάλθηκε αρχείο." }, { status: 400 });
   }
-  if (file.size > MAX_BYTES) {
+  if (file.size > MAX_UPLOAD_BYTES) {
     return Response.json(
-      { error: "Το αρχείο είναι μεγαλύτερο από 10 MB." },
+      { error: `Το αρχείο είναι μεγαλύτερο από ${MAX_UPLOAD_LABEL}.` },
       { status: 413 },
     );
   }

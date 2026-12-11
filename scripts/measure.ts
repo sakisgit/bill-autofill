@@ -3,10 +3,13 @@
 // results.json. Χρησιμοποιεί ΤΟ ΙΔΙΟ lib/extract.ts με την εφαρμογή.
 //
 // Τρέχει από τον φάκελο του project, με το κλειδί από το .env.local:
-//   npm run measure                    # λογαριασμοί στον γονικό φάκελο (..)
+//   npm run measure                    # λογαριασμοί στο eval/bills
 //   npm run measure -- --bills ./bills --runs 3 --pause 6
+//   npm run measure -- --models gemini-3.6-flash   # μόνο αυτά· τα άλλα μένουν
+//                                                  # όπως είναι στο results.json
+//   npm run measure -- --models claude-haiku-5-5,claude-sonnet-5-5
 
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { extractBill, sniffMimeType, toFields } from "../lib/extract";
 import { digitsOnly, FIELD_ORDER, type BillFields } from "../lib/fields";
@@ -19,6 +22,8 @@ const MODELS = [
     id: "gemini-3.1-flash-lite",
     role: "Εφεδρικό της εφαρμογής (αν το κύριο δεν απαντά)",
   },
+  { id: "claude-haiku-5-5", role: "Σύγκριση, άλλη εταιρεία: φθηνό Claude" },
+  { id: "claude-sonnet-5-5", role: "Σύγκριση, άλλη εταιρεία: δυνατό Claude" },
 ];
 const BILLS_PER_DAY = 1000;
 const DAYS_PER_MONTH = 30;
@@ -27,9 +32,10 @@ function arg(name: string, fallback: string) {
   const i = process.argv.indexOf(`--${name}`);
   return i > -1 ? process.argv[i + 1] : fallback;
 }
-const billsDir = arg("bills", "..");
+const billsDir = arg("bills", "eval/bills");
 const runs = Number(arg("runs", "3"));
 const pauseMs = Number(arg("pause", "6")) * 1000;
+const only = arg("models", "").split(",").filter(Boolean);
 
 type Expected = Record<
   string,
@@ -43,7 +49,7 @@ const { _note: _ignored, ...expected } = JSON.parse(
 ) as Expected & { _note: unknown };
 void _ignored;
 
-// Σύγκριση χωρίς να μετράνε τόνοι, πεζά/κεφαλαία και κενά. Για ΤΚ και αριθμό
+// Σύγκριση χωρίς να μετράνε τόνοι, πεζά/κεφαλαία, στίξη και κενά. Για ΤΚ και αριθμό
 // παροχής μετράνε μόνο τα ψηφία (η φόρμα τα κανονικοποιεί έτσι στην υποβολή).
 function normalize(key: keyof BillFields, value: string) {
   if (key === "postalCode" || key === "supplyNumber") return digitsOnly(value);
@@ -51,7 +57,7 @@ function normalize(key: keyof BillFields, value: string) {
     .normalize("NFD")
     .replace(/\p{M}/gu, "")
     .toUpperCase()
-    .replace(/\s+/g, " ")
+    .replace(/[^\p{L}\p{N}]+/gu, " ") // στίξη = κενό: «ΑΓ.ΝΙΚΟΛΑΟΣ» = «ΑΓ. ΝΙΚΟΛΑΟΣ»
     .trim();
 }
 
@@ -67,9 +73,18 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 async function main() {
   const files = Object.keys(expected);
+  // Με --models κρατάμε τις υπόλοιπες μετρήσεις από το υπάρχον results.json.
+  const previous =
+    only.length && existsSync("results.json")
+      ? JSON.parse(readFileSync("results.json", "utf8")).models
+      : {};
   const output: Record<string, unknown> = {};
 
   for (const { id, role } of MODELS) {
+    if (only.length && !only.includes(id)) {
+      if (previous[id]) output[id] = previous[id];
+      continue;
+    }
     const results = [];
     for (const file of files) {
       const bytes = new Uint8Array(readFileSync(join(billsDir, file)));
@@ -113,7 +128,8 @@ async function main() {
           });
           console.log(`FAIL ${(err as Error).message}`);
         }
-        await sleep(pauseMs); // το δωρεάν κλειδί έχει όριο κλήσεων ανά λεπτό
+        // Το δωρεάν κλειδί του Gemini έχει όριο κλήσεων ανά λεπτό.
+        if (!id.startsWith("claude-")) await sleep(pauseMs);
       }
     }
 
@@ -121,6 +137,16 @@ async function main() {
       (typeof results)[number],
       { ok: true }
     >[];
+    if (!ok.length) {
+      output[id] = {
+        role,
+        runsPerBill: runs,
+        priceUsdPer1M: PRICES[id],
+        summary: { calls: results.length, failed: results.length },
+        results,
+      };
+      continue;
+    }
     const fieldsTotal = ok.length * FIELD_ORDER.length;
     const fieldsCorrect = ok.reduce(
       (n, r) => n + Object.values(r.correct).filter(Boolean).length,
@@ -134,7 +160,9 @@ async function main() {
 
     output[id] = {
       role,
+      runsPerBill: runs,
       priceUsdPer1M: PRICES[id],
+      measuredAt: new Date().toISOString(),
       summary: {
         calls: results.length,
         failed: results.length - ok.length,
@@ -151,7 +179,10 @@ async function main() {
         },
         avgInputTokens: round(avgIn),
         avgOutputTokens: round(avgOut),
-        avgThinkingTokens: round(avg(ok.map((r) => r.thinkingTokens))),
+        // null: ο πάροχος δεν τα δίνει χωριστά (Claude: μέσα στα output).
+        avgThinkingTokens: ok.every((r) => r.thinkingTokens !== null)
+          ? round(avg(ok.map((r) => r.thinkingTokens ?? 0)))
+          : null,
         avgCostPerBillEur: round(perBill, 7),
         monthlyCostEur_1000billsPerDay: monthly(id),
         ...(PRICES[`${id}@2027`] && {
@@ -166,14 +197,13 @@ async function main() {
     generatedAt: new Date().toISOString(),
     method: {
       bills: files,
-      runsPerBillPerModel: runs,
       responseTime:
-        "Χρόνος της κλήσης στο Gemini από τον server, μαζί με τυχόν επαναλήψεις (attempts). Δεν περιλαμβάνει το ανέβασμα από τον browser.",
+        "Χρόνος της κλήσης στο μοντέλο από τον server, μαζί με τυχόν επαναλήψεις (attempts). Δεν περιλαμβάνει το ανέβασμα από τον browser.",
       tokens:
-        "Από το usageMetadata της απάντησης. outputTokens = απάντηση + thinking (χρεώνονται και τα δύο ως output).",
-      cost: `κόστος = inputTokens × τιμή input/1M + outputTokens × τιμή output/1M, σε USD, ÷ ${USD_PER_EUR} (ισοτιμία ΕΚΤ ${USD_PER_EUR_DATE}) για €. Τιμές Standard tier από https://ai.google.dev/gemini-api/docs/pricing (11/12/2026). Με το δωρεάν κλειδί της άσκησης το πραγματικό κόστος ήταν 0 €.`,
+        "Από την ίδια την απάντηση: usageMetadata (Gemini) / usage (Claude). outputTokens = απάντηση + thinking (χρεώνονται και τα δύο ως output). Το Claude δεν δίνει χωριστά τα thinking tokens (thinkingTokens: null). Ίδιες οδηγίες και ίδιο σχήμα σε όλα τα μοντέλα· Claude με effort low.",
+      cost: `κόστος = inputTokens × τιμή input/1M + outputTokens × τιμή output/1M, σε USD, ÷ ${USD_PER_EUR} (ισοτιμία ΕΚΤ ${USD_PER_EUR_DATE}) για €. Τιμές από https://ai.google.dev/gemini-api/docs/pricing (Standard tier) και https://platform.claude.com/docs/en/about-claude/pricing (11/12/2026). Με το δωρεάν κλειδί Gemini της άσκησης το πραγματικό κόστος ήταν 0 €.`,
       accuracy:
-        "Σύγκριση με eval/expected.json, χωρίς τόνους, πεζά/κεφαλαία και περιττά κενά. ΤΚ και αριθμός παροχής: μόνο ψηφία. Δεκτές και οι εναλλακτικές του acceptable.",
+        "Σύγκριση με eval/expected.json, χωρίς τόνους, πεζά/κεφαλαία, στίξη και περιττά κενά. ΤΚ και αριθμός παροχής: μόνο ψηφία. Δεκτές και οι εναλλακτικές του acceptable.",
       monthlyCost: `${BILLS_PER_DAY} λογαριασμοί/ημέρα × ${DAYS_PER_MONTH} ημέρες × μέσο κόστος ανά λογαριασμό.`,
     },
     models: output,
