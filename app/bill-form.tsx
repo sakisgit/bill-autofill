@@ -11,6 +11,7 @@ import {
   fieldWarning,
 } from "@/lib/fields";
 import { MAX_UPLOAD_BYTES, MAX_UPLOAD_LABEL, shrinkImage } from "@/lib/upload";
+import { Alert, AlertButton, AlertIcon } from "./alert";
 
 const ACCEPT = "application/pdf,image/jpeg,image/png";
 const ACCEPTED_TYPES = ACCEPT.split(",");
@@ -19,11 +20,24 @@ const MONO_FIELDS: (keyof BillFields)[] = ["postalCode", "supplyNumber"];
 
 type Status = "idle" | "loading" | "done" | "error";
 
+// Σφάλμα με την πληροφορία αν αξίζει νέα προσπάθεια με το ίδιο αρχείο.
+// Όχι για λάθος τύπο, μεγάλο αρχείο ή «δεν είναι λογαριασμός»: εκεί θέλει άλλο αρχείο.
+class UploadError extends Error {
+  constructor(
+    message: string,
+    readonly retryable: boolean,
+  ) {
+    super(message);
+  }
+}
+const NOT_RETRYABLE = new Set([400, 413, 415, 422]);
+
 export default function BillForm({ logo }: { logo: React.ReactNode }) {
   const [file, setFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [status, setStatus] = useState<Status>("idle");
   const [error, setError] = useState<string | null>(null);
+  const [retryable, setRetryable] = useState(true);
   const [fields, setFields] = useState<BillFields>(EMPTY_FIELDS);
   // Οι τιμές όπως τις διάβασε το μοντέλο: για να δείχνουμε τι διόρθωσε ο χρήστης.
   const [extracted, setExtracted] = useState<BillFields | null>(null);
@@ -64,11 +78,12 @@ export default function BillForm({ logo }: { logo: React.ReactNode }) {
       // στέλνουμε το αρχικό και αποφασίζει το όριο από κάτω.
       const upload = await shrinkImage(f).catch(() => f);
       if (upload.size > MAX_UPLOAD_BYTES) {
-        throw new Error(
+        throw new UploadError(
           `Το αρχείο είναι μεγαλύτερο από ${MAX_UPLOAD_LABEL}.` +
             (f.type === "application/pdf"
               ? " Δοκίμασε φωτογραφία ή σάρωση της πρώτης σελίδας."
               : ""),
+          false,
         );
       }
       const body = new FormData();
@@ -80,7 +95,10 @@ export default function BillForm({ logo }: { logo: React.ReactNode }) {
       });
       const data = await res.json().catch(() => null);
       if (!res.ok || !data?.fields) {
-        throw new Error(data?.error ?? `Σφάλμα διακομιστή (${res.status}).`);
+        throw new UploadError(
+          data?.error ?? `Σφάλμα διακομιστή (${res.status}).`,
+          !NOT_RETRYABLE.has(res.status),
+        );
       }
       const result = { ...EMPTY_FIELDS, ...data.fields };
       setFields(result);
@@ -89,6 +107,8 @@ export default function BillForm({ logo }: { logo: React.ReactNode }) {
     } catch (e) {
       if (controller.signal.aborted) return;
       setError(e instanceof Error ? e.message : "Άγνωστο σφάλμα.");
+      // Σφάλμα δικτύου (π.χ. χάθηκε η σύνδεση): αξίζει νέα προσπάθεια.
+      setRetryable(e instanceof UploadError ? e.retryable : true);
       setStatus("error");
     }
   }
@@ -97,6 +117,7 @@ export default function BillForm({ logo }: { logo: React.ReactNode }) {
     if (!f) return;
     if (!ACCEPTED_TYPES.includes(f.type)) {
       setError("Δεκτά αρχεία: PDF, JPG, PNG.");
+      setRetryable(false);
       setStatus("error");
       return;
     }
@@ -253,7 +274,10 @@ export default function BillForm({ logo }: { logo: React.ReactNode }) {
                     error={error}
                     elapsed={elapsed}
                     warningCount={warningCount}
-                    onRetry={file ? () => extract(file) : undefined}
+                    onRetry={
+                      file && retryable ? () => extract(file) : undefined
+                    }
+                    onNewFile={file ? reset : undefined}
                   />
 
                   <form
@@ -324,9 +348,15 @@ export default function BillForm({ logo }: { logo: React.ReactNode }) {
                           {(warning || FIELD_HINTS[key]) && (
                             <p
                               id={`${key}-help`}
-                              className={`mt-1 text-xs ${warning ? "text-amber-700" : "text-zinc-500"}`}
+                              className={`mt-1 flex items-start gap-1 text-xs ${warning ? "font-medium text-amber-800" : "text-zinc-500"}`}
                             >
-                              {warning ? `⚠ ${warning}` : FIELD_HINTS[key]}
+                              {warning && (
+                                <AlertIcon
+                                  tone="warning"
+                                  className="mt-px size-3.5 shrink-0 text-amber-600"
+                                />
+                              )}
+                              <span>{warning || FIELD_HINTS[key]}</span>
                             </p>
                           )}
                         </div>
@@ -402,63 +432,77 @@ function StatusBanner({
   elapsed,
   warningCount,
   onRetry,
+  onNewFile,
 }: {
   status: Status;
   error: string | null;
   elapsed: number;
   warningCount: number;
   onRetry?: () => void;
+  onNewFile?: () => void;
 }) {
-  const base = "rounded-md border px-3 py-2.5 text-sm";
-
   if (status === "idle") return null;
+
   if (status === "loading") {
     return (
-      <p
-        role="status"
-        className={`${base} flex items-center gap-2 border-blue-200 bg-blue-50 text-blue-800`}
-      >
-        <span className="size-4 shrink-0 animate-spin rounded-full border-2 border-blue-300 border-t-blue-700" />
-        <span>
-          Διαβάζω τον λογαριασμό…{" "}
-          <span className="tabular-nums">{elapsed}</span> δευτ.
-          <span className="text-blue-600"> (συνήθως 2–5)</span>
-        </span>
-      </p>
+      <Alert tone="info" busy title="Διαβάζω τον λογαριασμό…">
+        <span className="tabular-nums">{elapsed}</span> δευτ. · συνήθως 2–5
+      </Alert>
     );
   }
+
   if (status === "error") {
     return (
-      <div
-        role="alert"
-        className={`${base} flex items-center justify-between gap-3 border-red-200 bg-red-50 text-red-800`}
+      <Alert
+        tone="error"
+        title={
+          onRetry
+            ? "Η ανάγνωση δεν ολοκληρώθηκε"
+            : "Αυτό το αρχείο δεν μπορεί να διαβαστεί"
+        }
+        action={
+          (onRetry || onNewFile) && (
+            <>
+              {onRetry && (
+                <AlertButton tone="error" onClick={onRetry}>
+                  Δοκίμασε ξανά
+                </AlertButton>
+              )}
+              {onNewFile && (
+                <AlertButton tone="error" onClick={onNewFile}>
+                  Άλλο αρχείο
+                </AlertButton>
+              )}
+            </>
+          )
+        }
       >
-        <span>{error} Μπορείς να συμπληρώσεις τη φόρμα με το χέρι.</span>
-        {onRetry && (
-          <button
-            type="button"
-            onClick={onRetry}
-            className="shrink-0 rounded-md border border-red-300 bg-white px-3 py-1 hover:bg-red-100"
-          >
-            Ξανά
-          </button>
-        )}
-      </div>
+        <p>{error}</p>
+        <p className="mt-1">Μπορείς και να συμπληρώσεις τη φόρμα με το χέρι.</p>
+      </Alert>
     );
   }
+
+  if (warningCount) {
+    return (
+      <Alert
+        tone="warning"
+        title={
+          warningCount === 1
+            ? "1 πεδίο θέλει έλεγχο"
+            : `${warningCount} πεδία θέλουν έλεγχο`
+        }
+      >
+        Είναι σημειωμένα με πορτοκαλί. Σύγκρινέ τα με τον λογαριασμό πριν την
+        υποβολή.
+      </Alert>
+    );
+  }
+
   return (
-    <p
-      role="status"
-      className={`${base} ${
-        warningCount
-          ? "border-amber-200 bg-amber-50 text-amber-800"
-          : "border-green-200 bg-green-50 text-green-800"
-      }`}
-    >
-      {warningCount
-        ? `${warningCount === 1 ? "1 πεδίο θέλει" : `${warningCount} πεδία θέλουν`} έλεγχο (⚠). Σύγκρινε με τον λογαριασμό αριστερά.`
-        : "✓ Η φόρμα συμπληρώθηκε. Σύγκρινε με τον λογαριασμό αριστερά πριν την υποβολή."}
-    </p>
+    <Alert tone="success" title="Η φόρμα συμπληρώθηκε">
+      Έλεγξε τα στοιχεία με τον λογαριασμό πριν την υποβολή.
+    </Alert>
   );
 }
 
@@ -473,12 +517,9 @@ function SubmittedSummary({
 }) {
   return (
     <div role="status">
-      <div className="flex items-center gap-3 rounded-md border border-green-200 bg-green-50 px-3 py-2.5 text-green-800">
-        <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-green-600 text-xs text-white">
-          ✓
-        </span>
-        <span className="font-medium">Τα στοιχεία υποβλήθηκαν</span>
-      </div>
+      <Alert tone="success" title="Τα στοιχεία υποβλήθηκαν">
+        Ο ΤΚ και ο αριθμός παροχής αποθηκεύτηκαν μόνο με ψηφία.
+      </Alert>
 
       <dl className="mt-4 divide-y divide-zinc-100 text-sm">
         {FIELD_ORDER.map((key) => (
