@@ -10,13 +10,16 @@ import { GoogleGenAI, ThinkingLevel } from "@google/genai";
 import { z } from "zod";
 import type { BillFields } from "./fields";
 
-// Γρήγορο και φθηνό, χωρίς thinking: στους 3 λογαριασμούς έβγαλε 3/3 σε 1–5 δευτ.
+// Γρήγορο και φθηνό, χωρίς thinking. Στη μέτρηση των 10 λογαριασμών (13/12/2026):
+// 49/50 πεδία, ~1,6 δευτ., ~€0,0006 ανά λογαριασμό (results.json).
 // Τα gemini-2.5-* δεν δίνονται πλέον σε νέους χρήστες (404).
 // Αλλάζει χωρίς αλλαγή κώδικα με τη μεταβλητή AI_MODEL.
 export const DEFAULT_MODEL = "gemini-3.5-flash-lite";
-// Αν το κύριο είναι υπερφορτωμένο (503). Κι αυτό έβγαλε σωστά πεδία στη δοκιμή.
-// Μπορεί να είναι και μοντέλο άλλης εταιρείας (AI_FALLBACK_MODEL=claude-haiku-5-5).
-export const FALLBACK_MODEL = "gemini-3.1-flash-lite";
+// Αν το κύριο δεν απαντά (5xx) ή εξαντλήθηκε το όριό του (429). Άλλη εταιρεία,
+// ώστε μια διακοπή της Google να μην τα ρίχνει και τα δύο, και το πιο ακριβές
+// στη μέτρηση (148/150). Ακριβό (~€0,011), αλλά καλείται σπάνια. Χωρίς
+// ANTHROPIC_API_KEY η εφαρμογή απλώς δεν το καλεί. Αλλάζει με AI_FALLBACK_MODEL.
+export const FALLBACK_MODEL = "claude-sonnet-5-5";
 
 // Παροδικά σφάλματα: αξίζει νέα προσπάθεια. Τα 4xx (π.χ. 429, 400) όχι.
 // 529 = «overloaded» της Anthropic (αντίστοιχο του 503 της Google).
@@ -39,22 +42,30 @@ export const ExtractionSchema = z.object({
   fullName: z
     .string()
     .describe(
-      "Account holder's full name, exactly as printed, same word order (surname first if printed so). No titles.",
+      "Full name of the account holder: the person or entity that holds the supply contract (αντισυμβαλλόμενος / δικαιούχος / πελάτης / κάτοχος). Not the bill recipient, the authorized person or the envelope addressee (παραλήπτης / εξουσιοδοτημένος / «Προς:»). Surname and first name exactly as printed, same word order (surname first if printed so). Leave out the patronymic (πατρώνυμο, «του Χ») and titles.",
+    ),
+  // Βοηθητικό, δεν φτάνει στη φόρμα (βλ. toFields). Μπαίνει πριν από τα
+  // address / postalCode / city: το μοντέλο γράφει τα πεδία με αυτή τη σειρά,
+  // οπότε πρώτα αντιγράφει τη γραμμή της παροχής και μετά παίρνει από εκεί τα 3.
+  supplyAddressLine: z
+    .string()
+    .describe(
+      "The full SUPPLY address (διεύθυνση παροχής / ακινήτου / κατανάλωσης) exactly as printed, with street, number, postal code and city/area, joined into one line if printed on several. Not the mailing address or the recipient block printed for the envelope. Write this first: address, postalCode and city are taken only from it.",
     ),
   address: z
     .string()
     .describe(
-      "Street name and number of the SUPPLY address (διεύθυνση παροχής / ακινήτου / κατανάλωσης). Not the mailing address. No postal code, no city.",
+      "Street name and number, taken only from supplyAddressLine. Only street and number: no postal code, no city, area or neighbourhood, even when printed on the same line.",
     ),
   postalCode: z
     .string()
     .describe(
-      "Postal code (ΤΚ) of the supply address, from the same line or box as the supply street: 5 digits.",
+      "Postal code (ΤΚ), taken only from supplyAddressLine: 5 digits.",
     ),
   city: z
     .string()
     .describe(
-      "City or area of the supply address, from the same line or box as the supply street (never from the envelope recipient block), in the nominative case as it would be written on a form (e.g. ΠΑΤΡΑ, not ΠΑΤΡΩΝ). Abbreviations kept as printed (e.g. ΑΓ.ΑΝΑΡΓΥΡΟΙ).",
+      "City or area, taken only from supplyAddressLine (never from the mailing address or the envelope recipient block), in the nominative case as it would be written on a form (e.g. ΠΑΤΡΑ, not ΠΑΤΡΩΝ), without a municipality prefix (Δ. / Δήμος Ηρακλείου → ΗΡΑΚΛΕΙΟ). Abbreviations kept as printed (e.g. ΑΓ.ΑΝΑΡΓΥΡΟΙ).",
     ),
   supplyNumber: z
     .string()
@@ -75,9 +86,10 @@ const SYSTEM_INSTRUCTION = `You extract customer data from Greek electricity bil
 
 Rules:
 - The bill can show two addresses: the supply address (διεύθυνση παροχής, where the electricity is consumed) and a mailing address (διεύθυνση αποστολής / αλληλογραφίας). Always return the SUPPLY address, its postal code and its city. Use the only address shown if there is just one.
-- Take the postal code and the city from the supply address itself (the same line or box as the supply street). Never take them from the recipient block printed for the envelope, even when the street is the same: the city there can differ.
+- First copy the whole supply address into supplyAddressLine, exactly as printed, with its postal code and city. Then take address, postalCode and city ONLY from supplyAddressLine. Never take them from the mailing address or the recipient block printed for the envelope, even when the street is the same: the postal code and city there can differ.
+- The bill can show two names: the account holder (αντισυμβαλλόμενος / δικαιούχος, who holds the contract) and a recipient or authorized person who receives the bill (παραλήπτης / εξουσιοδοτημένος, often the «Προς:» name on the envelope). Always return the account holder.
 - The supply number (αριθμός παροχής) is NOT the meter number (αριθμός μετρητή), the account or invoice number (αριθμός λογαριασμού / Α/Α), the contract or customer number (αριθμός σύμβασης / πελάτη) or the payment code (κωδικός ηλεκτρονικής πληρωμής, RF...).
-- Copy values as printed. Do not translate, expand abbreviations, reorder names or reformat numbers. Only exception: write the city in the nominative case (ΠΑΤΡΑ, not ΠΑΤΡΩΝ).
+- Copy values as printed. Do not translate, expand abbreviations, reorder names or reformat numbers. Only exceptions: write the city in the nominative case (ΠΑΤΡΑ, not ΠΑΤΡΩΝ) without a municipality prefix (Δ. / Δήμος), and keep only street and number in the address.
 - If a value is not on the document or is unreadable, return an empty string. Never guess.
 - If the document is not an electricity bill, set isBill to false and leave every field empty.`;
 
@@ -293,7 +305,8 @@ export async function extractBill(
   let response: RawResponse | undefined;
   let model = usable[0];
   let attempts = 0;
-  for (const candidate of usable) {
+  for (let i = 0; i < usable.length; i++) {
+    const candidate = usable[i];
     model = candidate;
     attempts++;
     try {
@@ -304,11 +317,18 @@ export async function extractBill(
     } catch (err) {
       const status = (err as { status?: number }).status;
       const aborted = options.signal?.aborted;
-      const last = attempts === usable.length;
-      if (aborted || last || !RETRYABLE.has(status ?? 0)) {
+      // 429: το όριο δεν ανοίγει σε λίγα δευτερόλεπτα. Δεν ξαναδοκιμάζουμε το
+      // ίδιο μοντέλο: πάμε κατευθείαν στο εφεδρικό, αν υπάρχει.
+      const next =
+        status === 429
+          ? usable.findIndex((m, j) => j > i && m !== candidate)
+          : i + 1;
+      const retryable = RETRYABLE.has(status ?? 0) || status === 429;
+      if (aborted || !retryable || next < 0 || next >= usable.length) {
         throw toExtractError(err, candidate);
       }
       console.warn(`${providerOf(candidate)} ${candidate} ${status}, retrying…`);
+      i = next - 1;
       await new Promise((r) => setTimeout(r, 500 * attempts));
     }
   }

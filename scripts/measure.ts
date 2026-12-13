@@ -8,10 +8,17 @@
 //   npm run measure -- --models gemini-3.6-flash   # μόνο αυτά· τα άλλα μένουν
 //                                                  # όπως είναι στο results.json
 //   npm run measure -- --models claude-haiku-5-5,claude-sonnet-5-5
+//   npm run measure -- --models none   # καμία κλήση: ξαναγράφει μόνο τις
+//                                      # συνόψεις από το υπάρχον results.json
 
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { extractBill, sniffMimeType, toFields } from "../lib/extract";
+import {
+  DEFAULT_MODEL,
+  extractBill,
+  sniffMimeType,
+  toFields,
+} from "../lib/extract";
 import { digitsOnly, FIELD_ORDER, type BillFields } from "../lib/fields";
 import { costOf, PRICES, USD_PER_EUR, USD_PER_EUR_DATE } from "../lib/pricing";
 
@@ -20,10 +27,19 @@ const MODELS = [
   { id: "gemini-3.6-flash", role: "Σύγκριση: δυνατότερο, με thinking" },
   {
     id: "gemini-3.1-flash-lite",
-    role: "Εφεδρικό της εφαρμογής (αν το κύριο δεν απαντά)",
+    role: "Σύγκριση: παλαιότερο, φθηνότερο Flash-Lite",
   },
   { id: "claude-haiku-5-5", role: "Σύγκριση, άλλη εταιρεία: φθηνό Claude" },
-  { id: "claude-sonnet-5-5", role: "Σύγκριση, άλλη εταιρεία: δυνατό Claude" },
+  {
+    id: "claude-sonnet-5-5",
+    role: "Εφεδρικό της εφαρμογής: άλλη εταιρεία, δυνατό Claude",
+  },
+];
+// Οι 3 λογαριασμοί της άσκησης (οι 4–10 είναι δικοί μας, για περισσότερες περιπτώσεις).
+const EXERCISE_BILLS = [
+  "logariasmos_1.pdf",
+  "logariasmos_2.pdf",
+  "logariasmos_3.pdf",
 ];
 const BILLS_PER_DAY = 1000;
 const DAYS_PER_MONTH = 30;
@@ -115,6 +131,9 @@ async function main() {
             costEur: round(cost.eur, 7),
             costCalculation: cost.calculation,
             fields,
+            // Βοηθητικό πεδίο: η γραμμή της παροχής από την οποία βγήκαν
+            // διεύθυνση, ΤΚ και πόλη. Μόνο για έλεγχο, δεν πάει στη φόρμα.
+            supplyAddressLine: r.extraction.supplyAddressLine,
             correct,
             score: `${score}/${FIELD_ORDER.length}`,
           });
@@ -193,8 +212,75 @@ async function main() {
     };
   }
 
+  // Αυτό που ζητά η άσκηση: για καθέναν από τους 3 λογαριασμούς, χρόνος,
+  // tokens και € με τον υπολογισμό, με το μοντέλο της εφαρμογής.
+  type Row = {
+    file: string;
+    run: number;
+    ok: boolean;
+    responseTimeMs?: number;
+    inputTokens?: number;
+    outputTokens?: number;
+    costEur?: number;
+    costCalculation?: string;
+    fields?: BillFields;
+    score?: string;
+  };
+  const primary = output[DEFAULT_MODEL] as
+    | { measuredAt?: string; results: Row[] }
+    | undefined;
+  const exerciseBills = {
+    _note: `Τα αποτελέσματα που ζητά η άσκηση για τους 3 λογαριασμούς της, με το μοντέλο της εφαρμογής (${DEFAULT_MODEL}). Πρώτη επιτυχής κλήση ανά λογαριασμό. Όλες οι κλήσεις και τα άλλα μοντέλα: πιο κάτω, στο models.`,
+    model: DEFAULT_MODEL,
+    measuredAt: primary?.measuredAt,
+    bills: EXERCISE_BILLS.map((file) => {
+      const r = primary?.results.find((x) => x.file === file && x.ok);
+      if (!r) return { file, error: "Δεν υπάρχει επιτυχής κλήση." };
+      return {
+        file,
+        responseTimeMs: r.responseTimeMs,
+        inputTokens: r.inputTokens,
+        outputTokens: r.outputTokens,
+        costEur: r.costEur,
+        costCalculation: r.costCalculation,
+        fields: r.fields,
+        correctFields: r.score,
+      };
+    }),
+  };
+
+  // Σύγκριση των μοντέλων σε μία ματιά (λεπτομέρειες στο models).
+  const comparison = Object.fromEntries(
+    Object.entries(output).map(([id, m]) => {
+      const { role, runsPerBill, summary, note } = m as {
+        role: string;
+        runsPerBill: number;
+        summary: Record<string, unknown>;
+        note?: string;
+      };
+      const time = summary.responseTimeMs as { avg: number } | undefined;
+      return [
+        id,
+        {
+          role,
+          runsPerBill,
+          calls: summary.calls,
+          failed: summary.failed,
+          accuracy: summary.accuracy ?? null,
+          avgResponseTimeMs: time?.avg ?? null,
+          avgCostPerBillEur: summary.avgCostPerBillEur ?? null,
+          monthlyCostEur_1000billsPerDay:
+            summary.monthlyCostEur_1000billsPerDay ?? null,
+          ...(note && { note }),
+        },
+      ];
+    }),
+  );
+
   const report = {
     generatedAt: new Date().toISOString(),
+    exerciseBills,
+    comparison,
     method: {
       bills: files,
       responseTime:
