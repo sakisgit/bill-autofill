@@ -180,7 +180,7 @@ async function callGemini(
       ...(thinkingLevel && { thinkingConfig: { thinkingLevel } }),
       abortSignal: signal,
       // Ανά προσπάθεια. Το Flash-Lite απαντά σε 1–5 δευτ.· μοντέλα με thinking
-      // θέλουν περισσότερο (το script μετρήσεων δίνει 60 δευτ.).
+      // θέλουν περισσότερο (το script μετρήσεων δίνει 120 δευτ.).
       httpOptions: { timeout: timeoutMs },
     },
   });
