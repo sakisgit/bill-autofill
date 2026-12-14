@@ -10,12 +10,12 @@ import { GoogleGenAI, ThinkingLevel } from "@google/genai";
 import { z } from "zod";
 import type { BillFields } from "./fields";
 
-// Γρήγορο και φθηνό, χωρίς thinking. Στη μέτρηση των 10 λογαριασμών (13/12/2026):
-// 49/50 πεδία, ~1,6 δευτ., ~€0,0006 ανά λογαριασμό (results.json).
+// Γρήγορο και φθηνό, χωρίς thinking. Στη μέτρηση των 10 λογαριασμών (14/12/2026):
+// 49/50 πεδία, ~1,9 δευτ., ~€0,0007 ανά λογαριασμό (results.json).
 // Τα gemini-2.5-* δεν δίνονται πλέον σε νέους χρήστες (404).
 // Αλλάζει χωρίς αλλαγή κώδικα με τη μεταβλητή AI_MODEL.
 export const DEFAULT_MODEL = "gemini-3.5-flash-lite";
-// Αν το κύριο δεν απαντά (5xx) ή εξαντλήθηκε το όριό του (429). Άλλη εταιρεία,
+// Αν το κύριο αποτύχει σε 5xx, σε 429 ή σε λήξη χρόνου. Άλλη εταιρεία,
 // ώστε μια διακοπή της Google να μην τα ρίχνει και τα δύο, και το πιο ακριβές
 // στη μέτρηση (148/150). Ακριβό (~€0,011), αλλά καλείται σπάνια. Χωρίς
 // ANTHROPIC_API_KEY η εφαρμογή απλώς δεν το καλεί. Αλλάζει με AI_FALLBACK_MODEL.
@@ -38,8 +38,8 @@ const providerOf = (model: string) => (isClaude(model) ? "Claude" : "Gemini");
 const keyOf = (model: string) =>
   isClaude(model) ? "ANTHROPIC_API_KEY" : "GEMINI_API_KEY";
 
-// Ένα σχήμα, δύο χρήσεις: (α) γίνεται JSON Schema και λέει στο Gemini τι
-// ακριβώς να επιστρέψει (structured output), (β) ελέγχει την απάντηση πριν
+// Ένα σχήμα, δύο χρήσεις: (α) λέει στο μοντέλο τι ακριβώς να επιστρέψει
+// (structured output: JSON Schema για το Gemini, zodOutputFormat για το Claude), (β) ελέγχει την απάντηση πριν
 // φτάσει στη φόρμα. Τα describe() είναι οδηγίες προς το μοντέλο ανά πεδίο.
 export const ExtractionSchema = z.object({
   isBill: z
@@ -227,7 +227,7 @@ async function callClaude(
   const response = await anthropic.messages.create(
     {
       model,
-      // Η απάντηση είναι ~100 tokens· το περιθώριο είναι για το thinking.
+      // Η απάντηση είναι ~150 tokens· το περιθώριο είναι για το thinking.
       max_tokens: 4000,
       system: SYSTEM_INSTRUCTION,
       messages: [
