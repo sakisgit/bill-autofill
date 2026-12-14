@@ -25,6 +25,14 @@ export const FALLBACK_MODEL = "claude-sonnet-5-5";
 // 529 = «overloaded» της Anthropic (αντίστοιχο του 503 της Google).
 const RETRYABLE = new Set([500, 502, 503, 504, 529]);
 
+// Έληξε το δικό μας όριο χρόνου (timeoutMs). Το Gemini SDK ακυρώνει το fetch
+// (AbortError), το Claude SDK δίνει APIConnectionTimeoutError· κανένα δεν έχει
+// status. Το αν ακύρωσε ο χρήστης το ελέγχει ο καλών (options.signal.aborted).
+const isTimeout = (err: unknown) =>
+  err instanceof Anthropic.APIConnectionTimeoutError ||
+  (err as Error)?.name === "AbortError" ||
+  (err as Error)?.name === "TimeoutError";
+
 const isClaude = (model: string) => model.startsWith("claude-");
 const providerOf = (model: string) => (isClaude(model) ? "Claude" : "Gemini");
 const keyOf = (model: string) =>
@@ -264,8 +272,7 @@ function toExtractError(err: unknown, model: string): ExtractError {
   }
   if (
     status === 504 ||
-    (err as Error).name === "AbortError" ||
-    err instanceof Anthropic.APIConnectionTimeoutError ||
+    isTimeout(err) ||
     err instanceof Anthropic.APIUserAbortError
   ) {
     return new ExtractError("Το AI άργησε να απαντήσει. Δοκίμασε ξανά.", 504);
@@ -317,17 +324,21 @@ export async function extractBill(
     } catch (err) {
       const status = (err as { status?: number }).status;
       const aborted = options.signal?.aborted;
-      // 429: το όριο δεν ανοίγει σε λίγα δευτερόλεπτα. Δεν ξαναδοκιμάζουμε το
-      // ίδιο μοντέλο: πάμε κατευθείαν στο εφεδρικό, αν υπάρχει.
+      const timedOut = !aborted && isTimeout(err);
+      // 429 και λήξη χρόνου: δεν ξαναδοκιμάζουμε το ίδιο μοντέλο (το όριο δεν
+      // ανοίγει σε λίγα δευτερόλεπτα· ένα αργό μοντέλο θα αργούσε ξανά). Πάμε
+      // κατευθείαν στο εφεδρικό, αν υπάρχει. Χειρότερη αναμονή ~2 × timeoutMs.
       const next =
-        status === 429
+        status === 429 || timedOut
           ? usable.findIndex((m, j) => j > i && m !== candidate)
           : i + 1;
-      const retryable = RETRYABLE.has(status ?? 0) || status === 429;
+      const retryable = RETRYABLE.has(status ?? 0) || status === 429 || timedOut;
       if (aborted || !retryable || next < 0 || next >= usable.length) {
         throw toExtractError(err, candidate);
       }
-      console.warn(`${providerOf(candidate)} ${candidate} ${status}, retrying…`);
+      console.warn(
+        `${providerOf(candidate)} ${candidate} ${timedOut ? "timeout" : status}, retrying…`,
+      );
       i = next - 1;
       await new Promise((r) => setTimeout(r, 500 * attempts));
     }

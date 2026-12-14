@@ -110,7 +110,7 @@ async function main() {
         try {
           const r = await extractBill(bytes, mimeType, {
             model: id,
-            timeoutMs: 60_000,
+            timeoutMs: 120_000,
           });
           const fields = toFields(r.extraction);
           const correct = Object.fromEntries(

@@ -1,21 +1,21 @@
 {
-  "generatedAt": "2026-12-13T09:51:40.898Z",
+  "generatedAt": "2026-12-14T10:22:01.140Z",
   "exerciseBills": {
     "_note": "Τα αποτελέσματα που ζητά η άσκηση για τους 3 λογαριασμούς της, με το μοντέλο της εφαρμογής (gemini-3.5-flash-lite). Πρώτη επιτυχής κλήση ανά λογαριασμό. Όλες οι κλήσεις και τα άλλα μοντέλα: πιο κάτω, στο models.",
     "model": "gemini-3.5-flash-lite",
-    "measuredAt": "2026-12-13T09:37:59.822Z",
+    "measuredAt": "2026-12-14T10:22:01.129Z",
     "bills": [
       {
         "file": "logariasmos_1.pdf",
-        "responseTimeMs": 1311,
-        "inputTokens": 1506,
-        "outputTokens": 95,
-        "costEur": 0.000635,
-        "costCalculation": "1506 × $0.3/1M + 95 × $2.5/1M = $0.000689 ÷ 1.0855 = €0.000635",
+        "responseTimeMs": 2020,
+        "inputTokens": 1526,
+        "outputTokens": 124,
+        "costEur": 0.0007073,
+        "costCalculation": "1526 × $0.3/1M + 124 × $2.5/1M = $0.000768 ÷ 1.0855 = €0.000707",
         "fields": {
           "fullName": "ΠΑΠΑΔΑΚΗΣ ΝΙΚΟΛΑΟΣ",
           "address": "ΛΕΥΚΑΔΟΣ 27",
-          "postalCode": "113 62",
+          "postalCode": "11362",
           "city": "ΑΘΗΝΑ",
           "supplyNumber": "1 00527419-03 6"
         },
@@ -23,11 +23,11 @@
       },
       {
         "file": "logariasmos_2.pdf",
-        "responseTimeMs": 1419,
-        "inputTokens": 1506,
-        "outputTokens": 97,
-        "costEur": 0.0006396,
-        "costCalculation": "1506 × $0.3/1M + 97 × $2.5/1M = $0.000694 ÷ 1.0855 = €0.000640",
+        "responseTimeMs": 1751,
+        "inputTokens": 1526,
+        "outputTokens": 132,
+        "costEur": 0.0007257,
+        "costCalculation": "1526 × $0.3/1M + 132 × $2.5/1M = $0.000788 ÷ 1.0855 = €0.000726",
         "fields": {
           "fullName": "ΚΑΡΑΓΙΑΝΝΗ ΜΑΡΙΑ",
           "address": "ΣΜΥΡΝΗΣ 22",
@@ -39,19 +39,19 @@
       },
       {
         "file": "logariasmos_3.pdf",
-        "responseTimeMs": 1250,
-        "inputTokens": 2038,
-        "outputTokens": 109,
-        "costEur": 0.0008143,
-        "costCalculation": "2038 × $0.3/1M + 109 × $2.5/1M = $0.000884 ÷ 1.0855 = €0.000814",
+        "responseTimeMs": 2140,
+        "inputTokens": 2058,
+        "outputTokens": 146,
+        "costEur": 0.000905,
+        "costCalculation": "2058 × $0.3/1M + 146 × $2.5/1M = $0.000982 ÷ 1.0855 = €0.000905",
         "fields": {
           "fullName": "ΓΕΩΡΓΙΑΔΗΣ ΑΝΔΡΕΑΣ-ΚΩΝΣΤΑΝΤΙΝΟΣ",
           "address": "ΜΑΚΕΔΟΝΙΑΣ 41",
           "postalCode": "55134",
-          "city": "ΚΑΛΑΜΑΡΙΑ",
+          "city": "ΘΕΣΣΑΛΟΝΙΚΗ",
           "supplyNumber": "221849307-02 5"
         },
-        "correctFields": "4/5"
+        "correctFields": "5/5"
       }
     ]
   },
@@ -62,9 +62,9 @@
       "calls": 10,
       "failed": 0,
       "accuracy": "49/50 πεδία",
-      "avgResponseTimeMs": 1575,
-      "avgCostPerBillEur": 0.0006214,
-      "monthlyCostEur_1000billsPerDay": 18.64
+      "avgResponseTimeMs": 1884,
+      "avgCostPerBillEur": 0.0007124,
+      "monthlyCostEur_1000billsPerDay": 21.37
     },
     "gemini-3.6-flash": {
       "role": "Σύγκριση: δυνατότερο, με thinking",
@@ -135,45 +135,46 @@
         "inputPerM": 0.3,
         "outputPerM": 2.5
       },
-      "measuredAt": "2026-12-13T09:37:59.822Z",
+      "measuredAt": "2026-12-14T10:22:01.129Z",
       "summary": {
         "calls": 10,
         "failed": 0,
         "accuracy": "49/50 πεδία",
         "wrongFields": [
-          "logariasmos_3.pdf #1 city: «ΚΑΛΑΜΑΡΙΑ»"
+          "logariasmos_8.jpg #1 supplyNumber: «5 22830917-01 4»"
         ],
         "responseTimeMs": {
-          "avg": 1575,
-          "min": 1157,
-          "max": 3040
+          "avg": 1884,
+          "min": 1337,
+          "max": 3077
         },
-        "avgInputTokens": 1401,
-        "avgOutputTokens": 102,
+        "avgInputTokens": 1421,
+        "avgOutputTokens": 139,
         "avgThinkingTokens": 0,
-        "avgCostPerBillEur": 0.0006214,
-        "monthlyCostEur_1000billsPerDay": 18.64
+        "avgCostPerBillEur": 0.0007124,
+        "monthlyCostEur_1000billsPerDay": 21.37
       },
       "results": [
         {
           "file": "logariasmos_1.pdf",
           "run": 1,
           "ok": true,
-          "responseTimeMs": 1311,
+          "responseTimeMs": 2020,
           "attempts": 1,
           "modelVersion": "gemini-3.5-flash-lite",
-          "inputTokens": 1506,
-          "outputTokens": 95,
+          "inputTokens": 1526,
+          "outputTokens": 124,
           "thinkingTokens": 0,
-          "costEur": 0.000635,
-          "costCalculation": "1506 × $0.3/1M + 95 × $2.5/1M = $0.000689 ÷ 1.0855 = €0.000635",
+          "costEur": 0.0007073,
+          "costCalculation": "1526 × $0.3/1M + 124 × $2.5/1M = $0.000768 ÷ 1.0855 = €0.000707",
           "fields": {
             "fullName": "ΠΑΠΑΔΑΚΗΣ ΝΙΚΟΛΑΟΣ",
             "address": "ΛΕΥΚΑΔΟΣ 27",
-            "postalCode": "113 62",
+            "postalCode": "11362",
             "city": "ΑΘΗΝΑ",
             "supplyNumber": "1 00527419-03 6"
           },
+          "supplyAddressLine": "ΛΕΥΚΑΔΟΣ 27 113 62 ΑΘΗΝΑ",
           "correct": {
             "fullName": true,
             "address": true,
@@ -187,14 +188,14 @@
           "file": "logariasmos_2.pdf",
           "run": 1,
           "ok": true,
-          "responseTimeMs": 1419,
+          "responseTimeMs": 1751,
           "attempts": 1,
           "modelVersion": "gemini-3.5-flash-lite",
-          "inputTokens": 1506,
-          "outputTokens": 97,
+          "inputTokens": 1526,
+          "outputTokens": 132,
           "thinkingTokens": 0,
-          "costEur": 0.0006396,
-          "costCalculation": "1506 × $0.3/1M + 97 × $2.5/1M = $0.000694 ÷ 1.0855 = €0.000640",
+          "costEur": 0.0007257,
+          "costCalculation": "1526 × $0.3/1M + 132 × $2.5/1M = $0.000788 ÷ 1.0855 = €0.000726",
           "fields": {
             "fullName": "ΚΑΡΑΓΙΑΝΝΗ ΜΑΡΙΑ",
             "address": "ΣΜΥΡΝΗΣ 22",
@@ -202,6 +203,7 @@
             "city": "ΑΓ.ΑΝΑΡΓΥΡΟΙ",
             "supplyNumber": "1-07214837-09"
           },
+          "supplyAddressLine": "ΣΜΥΡΝΗΣ 22, 13561 ΑΓ.ΑΝΑΡΓΥΡΟΙ",
           "correct": {
             "fullName": true,
             "address": true,
@@ -215,42 +217,43 @@
           "file": "logariasmos_3.pdf",
           "run": 1,
           "ok": true,
-          "responseTimeMs": 1250,
+          "responseTimeMs": 2140,
           "attempts": 1,
           "modelVersion": "gemini-3.5-flash-lite",
-          "inputTokens": 2038,
-          "outputTokens": 109,
+          "inputTokens": 2058,
+          "outputTokens": 146,
           "thinkingTokens": 0,
-          "costEur": 0.0008143,
-          "costCalculation": "2038 × $0.3/1M + 109 × $2.5/1M = $0.000884 ÷ 1.0855 = €0.000814",
+          "costEur": 0.000905,
+          "costCalculation": "2058 × $0.3/1M + 146 × $2.5/1M = $0.000982 ÷ 1.0855 = €0.000905",
           "fields": {
             "fullName": "ΓΕΩΡΓΙΑΔΗΣ ΑΝΔΡΕΑΣ-ΚΩΝΣΤΑΝΤΙΝΟΣ",
             "address": "ΜΑΚΕΔΟΝΙΑΣ 41",
             "postalCode": "55134",
-            "city": "ΚΑΛΑΜΑΡΙΑ",
+            "city": "ΘΕΣΣΑΛΟΝΙΚΗ",
             "supplyNumber": "221849307-02 5"
           },
+          "supplyAddressLine": "ΜΑΚΕΔΟΝΙΑΣ 41 55134 ΘΕΣΣΑΛΟΝΙΚΗΣ",
           "correct": {
             "fullName": true,
             "address": true,
             "postalCode": true,
-            "city": false,
+            "city": true,
             "supplyNumber": true
           },
-          "score": "4/5"
+          "score": "5/5"
         },
         {
           "file": "logariasmos_4.pdf",
           "run": 1,
           "ok": true,
-          "responseTimeMs": 1198,
+          "responseTimeMs": 1337,
           "attempts": 1,
           "modelVersion": "gemini-3.5-flash-lite",
-          "inputTokens": 974,
-          "outputTokens": 97,
+          "inputTokens": 994,
+          "outputTokens": 130,
           "thinkingTokens": 0,
-          "costEur": 0.0004926,
-          "costCalculation": "974 × $0.3/1M + 97 × $2.5/1M = $0.000535 ÷ 1.0855 = €0.000493",
+          "costEur": 0.0005741,
+          "costCalculation": "994 × $0.3/1M + 130 × $2.5/1M = $0.000623 ÷ 1.0855 = €0.000574",
           "fields": {
             "fullName": "ΣΤΑΘΟΠΟΥΛΟΥ ΕΛΕΝΗ",
             "address": "ΑΓ. ΔΗΜΗΤΡΙΟΥ 58",
@@ -258,6 +261,7 @@
             "city": "ΠΑΤΡΑ",
             "supplyNumber": "4 12093856-01 7"
           },
+          "supplyAddressLine": "ΑΓ. ΔΗΜΗΤΡΙΟΥ 58, 26221 ΠΑΤΡΑ",
           "correct": {
             "fullName": true,
             "address": true,
@@ -271,14 +275,14 @@
           "file": "logariasmos_5.pdf",
           "run": 1,
           "ok": true,
-          "responseTimeMs": 1177,
+          "responseTimeMs": 3077,
           "attempts": 1,
           "modelVersion": "gemini-3.5-flash-lite",
-          "inputTokens": 974,
-          "outputTokens": 106,
+          "inputTokens": 994,
+          "outputTokens": 145,
           "thinkingTokens": 0,
-          "costEur": 0.0005133,
-          "costCalculation": "974 × $0.3/1M + 106 × $2.5/1M = $0.000557 ÷ 1.0855 = €0.000513",
+          "costEur": 0.0006087,
+          "costCalculation": "994 × $0.3/1M + 145 × $2.5/1M = $0.000661 ÷ 1.0855 = €0.000609",
           "fields": {
             "fullName": "ΜΑΥΡΙΔΗΣ ΚΩΝΣΤΑΝΤΙΝΟΣ",
             "address": "ΚΑΖΑΝΤΖΑΚΗ ΝΙΚΟΥ 9",
@@ -286,6 +290,7 @@
             "city": "ΑΓΙΟΣ ΝΙΚΟΛΑΟΣ",
             "supplyNumber": "6-31847205-04"
           },
+          "supplyAddressLine": "ΚΑΖΑΝΤΖΑΚΗ ΝΙΚΟΥ 9, ΑΓ. ΝΙΚΟΛΑΟΣ 72100",
           "correct": {
             "fullName": true,
             "address": true,
@@ -299,14 +304,14 @@
           "file": "logariasmos_6.pdf",
           "run": 1,
           "ok": true,
-          "responseTimeMs": 1331,
+          "responseTimeMs": 1752,
           "attempts": 1,
           "modelVersion": "gemini-3.5-flash-lite",
-          "inputTokens": 974,
-          "outputTokens": 108,
+          "inputTokens": 994,
+          "outputTokens": 145,
           "thinkingTokens": 0,
-          "costEur": 0.0005179,
-          "costCalculation": "974 × $0.3/1M + 108 × $2.5/1M = $0.000562 ÷ 1.0855 = €0.000518",
+          "costEur": 0.0006087,
+          "costCalculation": "994 × $0.3/1M + 145 × $2.5/1M = $0.000661 ÷ 1.0855 = €0.000609",
           "fields": {
             "fullName": "Δημητρίου-Λάμπρου Αικατερίνη",
             "address": "Λεωφ. Δημοκρατίας 203",
@@ -314,6 +319,7 @@
             "city": "ΑΛΕΞΑΝΔΡΟΥΠΟΛΗ",
             "supplyNumber": "3 59372016-08 2"
           },
+          "supplyAddressLine": "Λεωφ. Δημοκρατίας 203, Αλεξανδρούπολη 68100",
           "correct": {
             "fullName": true,
             "address": true,
@@ -327,21 +333,22 @@
           "file": "logariasmos_7.jpg",
           "run": 1,
           "ok": true,
-          "responseTimeMs": 1291,
+          "responseTimeMs": 1477,
           "attempts": 1,
           "modelVersion": "gemini-3.5-flash-lite",
-          "inputTokens": 1506,
-          "outputTokens": 102,
+          "inputTokens": 1526,
+          "outputTokens": 154,
           "thinkingTokens": 0,
-          "costEur": 0.0006511,
-          "costCalculation": "1506 × $0.3/1M + 102 × $2.5/1M = $0.000707 ÷ 1.0855 = €0.000651",
+          "costEur": 0.0007764,
+          "costCalculation": "1526 × $0.3/1M + 154 × $2.5/1M = $0.000843 ÷ 1.0855 = €0.000776",
           "fields": {
             "fullName": "ΝΤΟΥΣΗΣ ΑΘΑΝΑΣΙΟΣ",
-            "address": "ΗΡΩΩΝ ΠΟΛΥΤΕΧΝΕΙΟΥ 87",
+            "address": "ΗΡΩΩΝ ΠΟΛΥΤΕΧΝΕΙΟΥ 87, ΔΙΑΜ. 5",
             "postalCode": "41335",
             "city": "ΛΑΡΙΣΑ",
             "supplyNumber": "2 40718823-05 9"
           },
+          "supplyAddressLine": "ΗΡΩΩΝ ΠΟΛΥΤΕΧΝΕΙΟΥ 87, ΔΙΑΜ. 5 41335 - ΛΑΡΙΣΑ",
           "correct": {
             "fullName": true,
             "address": true,
@@ -355,49 +362,51 @@
           "file": "logariasmos_8.jpg",
           "run": 1,
           "ok": true,
-          "responseTimeMs": 2573,
-          "attempts": 2,
+          "responseTimeMs": 1609,
+          "attempts": 1,
           "modelVersion": "gemini-3.5-flash-lite",
-          "inputTokens": 1506,
-          "outputTokens": 103,
+          "inputTokens": 1526,
+          "outputTokens": 134,
           "thinkingTokens": 0,
-          "costEur": 0.0006534,
-          "costCalculation": "1506 × $0.3/1M + 103 × $2.5/1M = $0.000709 ÷ 1.0855 = €0.000653",
+          "costEur": 0.0007304,
+          "costCalculation": "1526 × $0.3/1M + 134 × $2.5/1M = $0.000793 ÷ 1.0855 = €0.000730",
           "fields": {
             "fullName": "ΚΛΗΡΟΝΟΜΟΙ ΜΠΕΚΑ ΙΩΑΝΝΗ",
             "address": "ΔΩΔΩΝΗΣ 45",
             "postalCode": "45221",
             "city": "ΙΩΑΝΝΙΝΑ",
-            "supplyNumber": "5 22830917-02 4"
+            "supplyNumber": "5 22830917-01 4"
           },
+          "supplyAddressLine": "ΔΩΔΩΝΗΣ 45, 45221 ΙΩΑΝΝΙΝΑ",
           "correct": {
             "fullName": true,
             "address": true,
             "postalCode": true,
             "city": true,
-            "supplyNumber": true
+            "supplyNumber": false
           },
-          "score": "5/5"
+          "score": "4/5"
         },
         {
           "file": "logariasmos_9.jpg",
           "run": 1,
           "ok": true,
-          "responseTimeMs": 1157,
+          "responseTimeMs": 1966,
           "attempts": 1,
           "modelVersion": "gemini-3.5-flash-lite",
-          "inputTokens": 1506,
-          "outputTokens": 97,
+          "inputTokens": 1526,
+          "outputTokens": 133,
           "thinkingTokens": 0,
-          "costEur": 0.0006396,
-          "costCalculation": "1506 × $0.3/1M + 97 × $2.5/1M = $0.000694 ÷ 1.0855 = €0.000640",
+          "costEur": 0.0007281,
+          "costCalculation": "1526 × $0.3/1M + 133 × $2.5/1M = $0.000790 ÷ 1.0855 = €0.000728",
           "fields": {
             "fullName": "ΡΟΥΣΣΟΥ-ΣΜΙΤ ΑΝΝΑ",
-            "address": "ΘΕΣΗ ΓΑΒΡΙΛΟΣ",
+            "address": "ΓΑΒΡΙΛΟΣ",
             "postalCode": "84700",
             "city": "ΣΑΝΤΟΡΙΝΗ",
             "supplyNumber": "8 61209354-01 1"
           },
+          "supplyAddressLine": "ΓΑΒΡΙΛΟΣ, ΜΕΣΑΡΙΑ, 84700 ΘΗΡΑ (ΣΑΝΤΟΡΙΝΗ)",
           "correct": {
             "fullName": true,
             "address": true,
@@ -411,14 +420,14 @@
           "file": "logariasmos_10.png",
           "run": 1,
           "ok": true,
-          "responseTimeMs": 3040,
-          "attempts": 2,
+          "responseTimeMs": 1708,
+          "attempts": 1,
           "modelVersion": "gemini-3.5-flash-lite",
-          "inputTokens": 1520,
-          "outputTokens": 103,
+          "inputTokens": 1540,
+          "outputTokens": 145,
           "thinkingTokens": 0,
-          "costEur": 0.0006573,
-          "costCalculation": "1520 × $0.3/1M + 103 × $2.5/1M = $0.000714 ÷ 1.0855 = €0.000657",
+          "costEur": 0.0007596,
+          "costCalculation": "1540 × $0.3/1M + 145 × $2.5/1M = $0.000824 ÷ 1.0855 = €0.000760",
           "fields": {
             "fullName": "ΠΑΠΑΘΑΝΑΣΙΟΥ ΝΙΚΟΛΑΟΣ",
             "address": "ΤΣΙΜΙΣΚΗ 112",
@@ -426,6 +435,7 @@
             "city": "ΘΕΣΣΑΛΟΝΙΚΗ",
             "supplyNumber": "3 18027746-03 8"
           },
+          "supplyAddressLine": "ΤΣΙΜΙΣΚΗ 112, Δ. 4, 54622 ΘΕΣΣΑΛΟΝΙΚΗ",
           "correct": {
             "fullName": true,
             "address": true,
